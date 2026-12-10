@@ -3,8 +3,9 @@
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
 >
-> **Where we are (10 Dec 2026):** Phase 0 done. The app runs on a **mock backend** (fake data in memory),
-> and the real Supabase database schema and tests are ready. **Next: Phase 1 — connect real login to Supabase.**
+> **Where we are (10 Dec 2026):** Phase 0 done. **Phase 1 code is written** (branch `feature/phase-1-auth`):
+> the app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
+> until then it keeps using the mock. **Your next step:** [create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes).
 
 ---
 
@@ -34,13 +35,13 @@ Testing instructions live in **[TESTING.md](TESTING.md)**.
 │   SwiftUI screens    │ HTTPS  │   • Auth  – sign up / login / JWT  │
 │        │             │───────▶│   • Postgres – accounts, ledger    │
 │   Services (protocol)│        │   • Row Level Security (RLS)       │
-│     ├ MockBackend ◀── today   │   • transfer_funds() function      │
-│     └ SupabaseBackend ◀ Phase 1                                   │
+│     ├ MockBackend    │        │   • transfer_funds() function      │
+│     └ SupabaseBackend│        │                                    │
 └──────────────────────┘        └────────────────────────────────────┘
 ```
 
-- **Today** the app uses `MockBackend`, a fake server that lives inside the app. You can build and test every screen with no internet, no accounts and no cost.
-- **In Phase 1** we add `SupabaseBackend`. It has the **same functions** as the mock, so screens don't change. We just switch which one the app uses.
+- **Without configuration** the app uses `MockBackend`, a fake server that lives inside the app. You can build and test every screen with no internet, no accounts and no cost.
+- **With your Supabase URL + key** in `SupabaseConfig.swift`, it uses `SupabaseBackend`. It has the **same functions** as the mock, so screens don't change.
 - **Supabase** gives us a real Postgres database plus login (Auth). We don't write or host our own server. The important banking logic lives in the **database itself**, as SQL functions and security policies.
 
 ## 2. Architecture — how the code is organised
@@ -58,7 +59,8 @@ FinTech/
 │   │   ├── Core/                 ← shared building blocks, no UI
 │   │   │   ├── Domain/               (Money, Account, Transaction, errors)
 │   │   │   ├── Services/             (AuthService + BankingService protocols)
-│   │   │   │   └── Mock/             (MockBackend — fake server)
+│   │   │   │   ├── Mock/             (MockBackend — fake server)
+│   │   │   │   └── Supabase/         (SupabaseBackend + SupabaseConfig — real server)
 │   │   │   └── Security/             (KeychainStore — secure token storage)
 │   │   └── Features/             ← one folder per screen group
 │   │       ├── Auth/                 (LoginView + LoginViewModel)
@@ -139,18 +141,44 @@ Clients can **never** insert, update or delete money rows directly; there are no
 
 ### Setting up the hosted project (Phase 1, ~10 minutes)
 
-1. Create a free project at <https://supabase.com> and save the **database password**.
-2. Note the **Project URL** and **anon (publishable) key**: Project Settings → API.
-3. Push the schema, either through the `Supabase Deploy` workflow (section 10) or from your Mac:
-   ```bash
-   brew install supabase/tap/supabase
-   supabase login
-   supabase link --project-ref <your-project-ref>
-   supabase db push
-   ```
-4. In Xcode, add the package `https://github.com/supabase/supabase-swift` and we'll write `SupabaseBackend`.
+You do these steps yourself, because they involve your accounts and secrets.
 
-**Never** put the `service_role` key in the app. Only the anon key goes in the app; RLS protects the data.
+**Step 1: Create the project**
+1. Go to <https://supabase.com> → **Start your project** → sign in with GitHub.
+2. Click **New project**. Name it `fintech` and pick the region closest to your users (e.g. *Mumbai* or *Singapore* for Pakistan).
+3. Set a strong **database password** and save it in your password manager.
+4. Wait about 2 minutes for it to finish setting up.
+
+**Step 2: Create the tables.** Pick ONE way:
+- **A. From GitHub (recommended).** Add 3 secrets in GitHub → repo → Settings → Secrets and variables → Actions:
+  - `SUPABASE_ACCESS_TOKEN`: from supabase.com → your avatar → **Access Tokens** → Generate
+  - `SUPABASE_DB_PASSWORD`: the password from Step 1
+  - `SUPABASE_PROJECT_ID`: the `xxxx` in your project URL `https://xxxx.supabase.co`
+
+  Then go to GitHub → **Actions** → **Supabase Deploy** → **Run workflow**.
+- **B. By hand.** In Supabase → **SQL Editor** → New query, paste the whole file `supabase/migrations/20261210000000_core_banking.sql` and click **Run**.
+
+Check it worked: Supabase → **Table Editor** should list `profiles`, `accounts`, `transactions` and `ledger_entries`.
+
+**Step 3: Auth settings** (Supabase → Authentication)
+- **Sign In / Providers → Email:** turn **Confirm email** ON.
+- **Passwords:** minimum length **8**, require **letters and digits**.
+- **URL Configuration → Site URL:** leave as is for now. The confirmation link still confirms the account even if the page it opens afterwards doesn't load. We'll add an in-app link in Phase 4.
+
+**Step 4: Connect the app**
+1. Supabase → **Project Settings → API** (or the **Connect** button). Copy the **Project URL** and the **anon / publishable** key.
+2. In Xcode, open `ios/FinTech/Core/Services/Supabase/SupabaseConfig.swift` and paste them:
+   ```swift
+   static let url = "https://xxxx.supabase.co"
+   static let anonKey = "eyJ...or sb_publishable_..."
+   ```
+3. Run the app (⌘R). The login screen no longer shows the demo hint, which means you're on real Supabase.
+
+To switch back to the mock at any time, add the launch argument `-useMockBackend` (Xcode → Product → Scheme → Edit Scheme → Run → Arguments).
+
+**Security notes**
+- The anon/publishable key is **meant** to be in the app, and it's fine in a public repo. It can only do what the RLS policies allow.
+- **Never** put the `service_role` / secret key in the app or in git.
 
 ## 5. Money rules (non-negotiable)
 
@@ -181,7 +209,8 @@ Clients can **never** insert, update or delete money rows directly; there are no
 - ✅ Functions use `security definer` with an empty `search_path` (prevents hijacking)
 - ✅ Append-only ledger, idempotency keys, row locking
 - ✅ Automated database tests in CI
-- ⬜ Email confirmation + strong password policy (Auth settings) [P1]
+- ✅ Email confirmation + strong password policy: in `supabase/config.jsonc`. Set the same on the hosted project in Step 3 above.
+- ✅ Password reset never reveals whether an email is registered
 - ⬜ MFA / TOTP for login and new payees [P4]
 - ⬜ Transfer limits (daily/per-transaction) [P3]
 - ⬜ Audit log table for sensitive actions [P4]
@@ -207,16 +236,18 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] 18 iOS unit tests + 13 database tests
 - [x] CI workflows for iOS and Supabase
 
-### Phase 1 — Real authentication
-- [ ] Create hosted Supabase project, push migrations
-- [ ] Add `supabase-swift` package, write `SupabaseBackend` (auth part)
-- [ ] Sign up with email confirmation, sign in, sign out
-- [ ] Keep user signed in (session restore from Keychain), auto token refresh
-- [ ] Forgot password (email reset)
-- [ ] Branch protection on GitHub
+### Phase 1 — Real authentication (code done, waiting on your Supabase project)
+- [ ] **You:** create hosted Supabase project, create tables, paste URL + key (see section 4)
+- [x] Add `supabase-swift` package (v2.55.8+), write `SupabaseBackend`
+- [x] Sign up with email confirmation ("check your inbox" message), sign in, sign out
+- [x] Stay signed in: the session is restored at launch and the token refreshes automatically (stored in the Keychain by the SDK)
+- [x] Forgot password (email reset link)
+- [x] Friendly errors for wrong password, unconfirmed email, existing account and weak password
+- [x] Automatic choice of backend: Supabase if configured, otherwise mock (`-useMockBackend` forces the mock)
+- [ ] Branch protection on GitHub (CI must pass before merging into `main`)
 
 ### Phase 2 — Real accounts and history
-- [ ] Load accounts, balances and transactions from Supabase
+- [x] Load accounts, balances and transactions from Supabase (already in `SupabaseBackend`)
 - [ ] Pull-to-refresh, empty states, loading and error states
 - [ ] Transaction search and filter (date, type)
 - [ ] Pagination for long histories

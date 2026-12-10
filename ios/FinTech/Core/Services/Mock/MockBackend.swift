@@ -52,7 +52,14 @@ actor MockBackend: AuthService, BankingService {
         return session(for: user, email: email.lowercased())
     }
 
-    func signUp(fullName: String, email: String, password: String) async throws -> UserSession {
+    func restoreSession() async -> UserSession? { nil }   // mock data lives in memory only
+
+    func sendPasswordReset(email: String) async throws {
+        try await Task.sleep(for: latency)
+        // Like Supabase: always "succeeds" so attackers can't discover which emails exist.
+    }
+
+    func signUp(fullName: String, email: String, password: String) async throws -> SignUpResult {
         try await Task.sleep(for: latency)
         let email = email.lowercased()
         guard users[email] == nil else { throw BankingError.emailAlreadyRegistered }
@@ -62,7 +69,7 @@ actor MockBackend: AuthService, BankingService {
         // Same as the Supabase signup trigger: every new customer gets a checking account.
         accountsByUser[user.id] = [MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR")]
         currentUser = user
-        return session(for: user, email: email)
+        return .signedIn(session(for: user, email: email))
     }
 
     func signOut() async { currentUser = nil }

@@ -1,11 +1,21 @@
 import Foundation
 
 /// The app only talks to these protocols — never to Supabase or the mock directly.
-/// Swapping MockBackend for SupabaseBackend is a one-line change in AppContainer.
+/// AppContainer decides which implementation is used (MockBackend or SupabaseBackend).
+
+enum SignUpResult: Equatable, Sendable {
+    /// Email confirmation is off: the user is signed in straight away.
+    case signedIn(UserSession)
+    /// Email confirmation is on: the user must click the link in their inbox, then sign in.
+    case confirmationRequired(email: String)
+}
 
 protocol AuthService: Sendable {
+    /// Called at launch: returns the saved session (refreshing its token if needed), or nil.
+    func restoreSession() async -> UserSession?
     func signIn(email: String, password: String) async throws -> UserSession
-    func signUp(fullName: String, email: String, password: String) async throws -> UserSession
+    func signUp(fullName: String, email: String, password: String) async throws -> SignUpResult
+    func sendPasswordReset(email: String) async throws
     func signOut() async
 }
 

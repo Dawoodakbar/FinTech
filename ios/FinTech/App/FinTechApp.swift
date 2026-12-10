@@ -31,10 +31,14 @@ struct RootView: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        if appState.session != nil {
+        switch appState.phase {
+        case .launching:
+            ProgressView("Loading…")
+                .task { await appState.restoreSession() }
+        case .signedOut:
+            LoginView(auth: appState.container.auth, showDemoHint: appState.container.mode == .mock)
+        case .signedIn:
             DashboardView(banking: appState.container.banking)
-        } else {
-            LoginView(auth: appState.container.auth)
         }
     }
 }
