@@ -59,8 +59,9 @@ Tick each one. If something fails, note **steps, expected, actual** and tell me.
 - [ ] **3.3** Pull down to refresh → still the same balances.
 
 ### 4. Account details
-- [ ] **4.1** Tap "Main Account" → history shows Salary (green, +), Groceries, Electricity bill, newest first.
+- [ ] **4.1** Tap "Main Account" → history grouped by day ("Today", "Yesterday", dates), newest first, salaries in green with a +.
 - [ ] **4.2** Back button returns to the Dashboard.
+- More history tests are in section 13.
 
 ### 5. Transfer
 - [ ] **5.1** Tap "Transfer money" → From = Main Account, To = Savings.
@@ -80,6 +81,39 @@ Tick each one. If something fails, note **steps, expected, actual** and tell me.
 - [ ] **7.1** Dark mode (Simulator: Features → Toggle Appearance, ⇧⌘A) → everything readable.
 - [ ] **7.2** Rotate to landscape (⌘→) → layout still usable.
 - [ ] **7.3** Larger text (Settings → Accessibility → Larger Text) → no text cut off.
+
+## B1. Phase 2 — transaction history (mock, no setup needed)
+
+Run the app (⌘R), log in with the demo account, tap **Main Account**. The mock has about 3 months of history (~50 items).
+
+### 13. History list and loading more
+- [ ] **13.1** While opening the account, "Loading transactions…" shows briefly, then the list appears.
+- [ ] **13.2** Rows are grouped under day headers. Each row has an icon, description, time and amount. Money in is green.
+- [ ] **13.3** Scroll to the bottom → a spinner appears and older transactions load by themselves. Keep scrolling until you see **"That's all your history"** (about 3 months back).
+- [ ] **13.4** Pull down to refresh → the list reloads from the newest item.
+
+### 14. Search
+- [ ] **14.1** Pull the list down a little to reveal the search bar. Type `fuel` → only "Fuel – PSO" rows remain, and the summary shows **Money in / Money out (shown)** totals.
+- [ ] **14.2** Search `8450` (or `8,450`) → the grocery rows of Rs 8,450 match by amount.
+- [ ] **14.3** Search `zzz` → "No Results for 'zzz'".
+- [ ] **14.4** Cancel the search → the full list comes back.
+
+### 15. Filters
+- [ ] **15.1** Tap the filter icon (top right) → Show: **Money in** → only salaries and deposits. The icon becomes filled and the footer says "Filtered: Money in · Any time".
+- [ ] **15.2** Show: **Money out** + Period: **Last 7 days** → only spending from the last week.
+- [ ] **15.3** Show: Money in + Period: Last 7 days → probably nothing: "No matching transactions" with a **Clear filters** button. Tap it → everything is back.
+- [ ] **15.4** Filters + search together: Money out + search `bill` → only bills.
+
+### 16. Transaction details
+- [ ] **16.1** Tap any row → a receipt screen shows the big amount, description, type, direction, account and date/time.
+- [ ] **16.2** Tap **Copy full reference** → the button says "Copied". Paste somewhere (e.g. the search bar) to check.
+- [ ] **16.3** Back returns to the same scroll position and filters.
+
+### 17. Empty and error screens
+- [ ] **17.1** Sign up a new mock user → open their Main Account → "No transactions yet" with a tray icon.
+- [ ] **17.2** **Simulate being offline:** Xcode → Product → Scheme → **Edit Scheme…** → Run → **Arguments** → under "Arguments Passed On Launch" click **+** and add `-mockOffline`. Run (⌘R) and log in:
+  - Dashboard → "Couldn't load your accounts" with a **Try again** button.
+- [ ] **17.3** Untick `-mockOffline` (keep it in the list for later) and run again to get back to normal.
 
 ## B2. Phase 1 — testing against real Supabase
 

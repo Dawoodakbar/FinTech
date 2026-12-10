@@ -28,17 +28,38 @@ actor MockBackend: AuthService, BankingService {
         let savings = MockAccount(id: UUID(), name: "Savings", type: .savings, currency: "PKR")
         accountsByUser = [demo.id: [checking, savings]]
 
-        let now = Date()
-        func entry(_ account: MockAccount, _ minor: Int64, _ kind: Transaction.Kind, _ text: String, daysAgo: Double) -> Transaction {
-            Transaction(id: UUID(), accountID: account.id, amount: Money(minorUnits: minor, currency: account.currency),
-                        kind: kind, description: text, date: now.addingTimeInterval(-daysAgo * 86_400))
+        ledger = Self.sampleHistory(checking: checking, savings: savings, now: Date())
+    }
+
+    /// ~3 months of realistic history so search, filters and paging have something to show.
+    private static func sampleHistory(checking: MockAccount, savings: MockAccount, now: Date) -> [Transaction] {
+        func entry(_ account: MockAccount, _ minor: Int64, _ kind: Transaction.Kind, _ text: String,
+                   daysAgo: Double, hour: Double = 12) -> Transaction {
+            let date = Calendar.current.startOfDay(for: now).addingTimeInterval(-daysAgo * 86_400 + hour * 3_600)
+            return Transaction(id: UUID(), accountID: account.id,
+                               amount: Money(minorUnits: minor, currency: account.currency),
+                               kind: kind, description: text, date: min(date, now))
         }
-        ledger = [
-            entry(checking, 25_000_000, .deposit, "Salary", daysAgo: 10),
-            entry(checking, -450_000, .withdrawal, "Groceries", daysAgo: 6),
-            entry(checking, -120_000, .fee, "Electricity bill", daysAgo: 3),
-            entry(savings, 5_000_000, .deposit, "Opening deposit", daysAgo: 30),
+        // (description, amount in rupees, kind, hour of day) — spending repeats every 9 days.
+        let spending: [(String, Int64, Transaction.Kind, Double)] = [
+            ("Groceries – Imtiaz", 8_450, .withdrawal, 18), ("Fuel – PSO", 6_000, .withdrawal, 9),
+            ("Foodpanda order", 2_340, .withdrawal, 21), ("Mobile top-up", 1_000, .withdrawal, 11),
+            ("ATM withdrawal", 10_000, .withdrawal, 16), ("Electricity bill – K-Electric", 14_200, .fee, 10),
+            ("Internet bill – PTCL", 4_999, .fee, 10), ("Daraz purchase", 5_670, .withdrawal, 20),
+            ("Coffee – Gloria Jean's", 950, .withdrawal, 8),
         ]
+        var result: [Transaction] = []
+        for month in 0..<3 {                                   // salary on the 1st of each of the last 3 months
+            result.append(entry(checking, 25_000_000, .deposit, "Salary – Acme Pvt Ltd", daysAgo: Double(month * 30 + 2), hour: 9))
+        }
+        for day in stride(from: 0, to: 88, by: 2) {            // a spend every 2 days
+            let item = spending[(day / 2) % spending.count]
+            result.append(entry(checking, -item.1 * 100, item.2, item.0, daysAgo: Double(day), hour: item.3))
+        }
+        result.append(entry(checking, -50_000, .fee, "Monthly account fee", daysAgo: 15, hour: 0.5))
+        result.append(entry(savings, 5_000_000, .deposit, "Opening deposit", daysAgo: 85))
+        result.append(entry(savings, 1_250_000, .deposit, "Profit payout", daysAgo: 30))
+        return result.sorted { $0.date > $1.date }
     }
 
     // MARK: AuthService
@@ -78,6 +99,7 @@ actor MockBackend: AuthService, BankingService {
 
     func accounts() async throws -> [Account] {
         try await Task.sleep(for: latency)
+        try failIfOffline()
         let user = try requireUser()
         return (accountsByUser[user.id] ?? []).map { acct in
             let total = ledger.filter { $0.accountID == acct.id }.reduce(Int64(0)) { $0 + $1.amount.minorUnits }
@@ -86,13 +108,17 @@ actor MockBackend: AuthService, BankingService {
         }
     }
 
-    func transactions(accountID: UUID) async throws -> [Transaction] {
+    func transactions(accountID: UUID, before: Date?, limit: Int) async throws -> [Transaction] {
         try await Task.sleep(for: latency)
+        try failIfOffline()
         let user = try requireUser()
         guard accountsByUser[user.id]?.contains(where: { $0.id == accountID }) == true else {
             throw BankingError.accountNotFound   // like RLS: other people's data is invisible
         }
-        return ledger.filter { $0.accountID == accountID }.sorted { $0.date > $1.date }
+        return Array(ledger
+            .filter { $0.accountID == accountID && (before == nil || $0.date < before!) }
+            .sorted { $0.date > $1.date }
+            .prefix(limit))
     }
 
     func transfer(from: UUID, to: UUID, amount: Money, description: String,
@@ -123,6 +149,11 @@ actor MockBackend: AuthService, BankingService {
     }
 
     // MARK: Helpers
+
+    /// Manual testing aid: launch with `-mockOffline` to see the app's error screens.
+    private func failIfOffline() throws {
+        if ProcessInfo.processInfo.arguments.contains("-mockOffline") { throw BankingError.network }
+    }
 
     private func requireUser() throws -> User {
         guard let currentUser else { throw BankingError.notAuthenticated }
