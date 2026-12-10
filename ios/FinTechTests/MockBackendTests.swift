@@ -29,7 +29,11 @@ struct MockBackendTests {
 
     @Test func signUpOpensACheckingAccount() async throws {
         let backend = MockBackend(latency: .zero)
-        let session = try await backend.signUp(fullName: "Test", email: "new@fintech.test", password: "Password123!")
+        let result = try await backend.signUp(fullName: "Test", email: "new@fintech.test", password: "Password123!")
+        guard case .signedIn(let session) = result else {
+            Issue.record("Mock sign-up should sign in immediately")
+            return
+        }
         #expect(session.fullName == "Test")
         let accounts = try await backend.accounts()
         #expect(accounts.count == 1)

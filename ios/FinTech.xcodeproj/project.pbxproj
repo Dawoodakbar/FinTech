@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		1880E20230CAC600005B0FF3 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 1880E20130CAC600005B0FF3 /* Supabase */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		1880E1F630CAC500005B0FF3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -39,6 +43,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1880E20230CAC600005B0FF3 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,6 +95,7 @@
 			);
 			name = FinTech;
 			packageProductDependencies = (
+				1880E20130CAC600005B0FF3 /* Supabase */,
 			);
 			productName = FinTech;
 			productReference = 1880E1D730CAC429005B0FF3 /* FinTech.app */;
@@ -146,6 +152,9 @@
 			);
 			mainGroup = 1880E1CE30CAC429005B0FF3;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1880E20030CAC600005B0FF3 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1880E1D830CAC429005B0FF3 /* Products */;
 			projectDirPath = "";
@@ -446,6 +455,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1880E20030CAC600005B0FF3 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.55.8;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1880E20130CAC600005B0FF3 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1880E20030CAC600005B0FF3 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1880E1CF30CAC429005B0FF3 /* Project object */;
 }
