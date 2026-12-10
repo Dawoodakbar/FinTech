@@ -11,6 +11,8 @@ final class TransferViewModel {
     private(set) var isSending = false
     private(set) var errorMessage: String?
     private(set) var didSucceed = false
+    /// Shown after a successful transfer.
+    var receipt: TransferReceipt?
 
     private let banking: any BankingService
     /// Created once per transfer attempt and reused on retry → no double charges.
@@ -45,8 +47,14 @@ final class TransferViewModel {
         errorMessage = nil
         defer { isSending = false }
         do {
-            _ = try await banking.transfer(from: fromID, to: toID, amount: amount,
-                                           description: note, idempotencyKey: idempotencyKey)
+            let reference = try await banking.transfer(from: fromID, to: toID, amount: amount,
+                                                       description: note, idempotencyKey: idempotencyKey)
+            let destination = accounts.first { $0.id == toID }
+            receipt = TransferReceipt(id: reference, amount: amount,
+                                      fromName: source.map { "\($0.name) \($0.maskedNumber)" } ?? "",
+                                      toName: destination?.name ?? "",
+                                      toDetail: destination.map { "Your account · \($0.maskedNumber)" },
+                                      note: note, date: Date())
             didSucceed = true
             idempotencyKey = UUID().uuidString   // next transfer is a new action
         } catch {
@@ -84,13 +92,25 @@ struct TransferView: View {
                 Button(model.isSending ? "Sending…" : "Review transfer") { confirming = true }
                     .disabled(!model.canSend)
             }
-            .navigationTitle("Transfer")
+            .navigationTitle("Between my accounts")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
             .confirmationDialog("Send \(model.parsedAmount?.formatted() ?? "")?",
                                 isPresented: $confirming, titleVisibility: .visible) {
                 Button("Send") { Task { await model.send() } }
             }
-            .onChange(of: model.didSucceed) { _, success in if success { dismiss() } }
+            .navigationDestination(item: $model.receipt) { receipt in
+                TransferReceiptView(receipt: receipt) { dismiss() }
+            }
         }
     }
+}
+
+#Preview("Between my accounts") {
+    TransferView(accounts: PreviewData.accounts, banking: PreviewData.banking)
+}
+
+#Preview("Between my accounts – offline") {
+    // Pressing Send shows the "Can't reach the server" error.
+    TransferView(accounts: PreviewData.accounts, banking: PreviewBankingStub(.offline))
 }

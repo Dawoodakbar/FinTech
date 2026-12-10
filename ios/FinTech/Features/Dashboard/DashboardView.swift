@@ -77,7 +77,8 @@ struct DashboardView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(account.name).font(.headline)
-                                    Text(account.type.displayName).font(.caption).foregroundStyle(.secondary)
+                                    Text("\(account.type.displayName) · \(account.maskedNumber)")
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Text(account.balance.formatted()).monospacedDigit()
@@ -86,9 +87,15 @@ struct DashboardView: View {
                     }
                 }
 
-                Section {
+                Section("Send money") {
+                    NavigationLink {
+                        PayeesView(banking: model.banking) { Task { await model.load() } }
+                    } label: {
+                        Label("Pay someone", systemImage: "person.2")
+                    }
+                    .disabled(model.accounts.isEmpty)
                     Button { showTransfer = true } label: {
-                        Label("Transfer money", systemImage: "arrow.left.arrow.right")
+                        Label("Between my accounts", systemImage: "arrow.left.arrow.right")
                     }
                     .disabled(model.accounts.count < 2)
                 }
@@ -108,4 +115,25 @@ struct DashboardView: View {
             }
         }
     }
+}
+
+#Preview("Dashboard") {
+    DashboardView(banking: PreviewData.banking)
+        .environment(AppState.preview())
+}
+
+#Preview("Dashboard – dark") {
+    DashboardView(banking: PreviewData.banking)
+        .environment(AppState.preview())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Dashboard – offline") {
+    DashboardView(banking: PreviewBankingStub(.offline))
+        .environment(AppState.preview())
+}
+
+#Preview("Dashboard – loading") {
+    DashboardView(banking: PreviewBankingStub(.loading))
+        .environment(AppState.preview())
 }

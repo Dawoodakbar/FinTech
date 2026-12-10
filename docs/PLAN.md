@@ -3,7 +3,8 @@
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
 >
-> **Where we are (10 Dec 2026):** Phase 0 done. **Phase 2 (history) done on the mock** (branch `feature/phase-2-history`).
+> **Where we are (10 Dec 2026):** Phase 0 done. **Phase 2 (history)** and **Phase 3 (payees + limits)** done on the mock
+> (branches `feature/phase-2-history`, `feature/phase-3-payees`).
 > **Phase 1 code is written** (branch `feature/phase-1-auth`):
 > the app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
 > until then it keeps using the mock. **Your next step:** [create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes).
@@ -67,6 +68,7 @@ FinTech/
 │   │       ├── Auth/                 (LoginView + LoginViewModel)
 │   │       ├── Dashboard/            (DashboardView + DashboardViewModel)
 │   │       ├── Accounts/             (AccountDetailView, TransactionFilter, TransactionDetailView)
+│   │       ├── Payees/               (PayeesView, AddPayeeView, PayPayeeView)
 │   │       └── Transfer/             (TransferView + ViewModel)
 │   └── FinTechTests/             ← unit tests (run with ⌘U in Xcode)
 ├── supabase/
@@ -256,12 +258,15 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] Transaction detail ("receipt") screen with a copyable reference
 - [x] `-mockOffline` launch argument to test error screens by hand
 
-### Phase 3 — Payments
-- [ ] Transfer between own accounts via `transfer_funds()`
-- [ ] **Payees**: save other customers' account numbers
-- [ ] Send money to a payee
-- [ ] Daily and per-transfer limits
-- [ ] Transfer receipt screen (share as image/PDF)
+### Phase 3 — Payments ✅ (code done; branch `feature/phase-3-payees`)
+- [x] Transfer between own accounts via `transfer_funds()`
+- [x] Every account has a 10-digit **account number** (shown + copyable on the account screen)
+- [x] **Payees**: save other customers' account numbers, verify first (shows masked holder name, e.g. "A***** K***"), delete
+- [x] Send money to a payee (`pay_payee()` → `transfer_funds()`), with confirmation
+- [x] Daily (Rs 1,000,000) and per-transfer (Rs 500,000) limits for money sent to others, enforced **in the database** inside `transfer_funds()`, so the app can't skip them; per-customer overrides in `transfer_limits`
+- [x] Transfer receipt screen, shared as an image (PDF later if needed)
+- Migration: `supabase/migrations/20261211000000_payees_and_limits.sql`, tests: `supabase/tests/payees_test.sql`
+- Later (Phase 4): rate-limit `lookup_account` so nobody can scan account numbers
 
 ### Phase 4 — Security hardening
 - [ ] Face ID / Touch ID app lock and transfer confirmation

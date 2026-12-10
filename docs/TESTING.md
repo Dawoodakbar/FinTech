@@ -115,6 +115,54 @@ Run the app (⌘R), log in with the demo account, tap **Main Account**. The mock
   - Dashboard → "Couldn't load your accounts" with a **Try again** button.
 - [ ] **17.3** Untick `-mockOffline` (keep it in the list for later) and run again to get back to normal.
 
+## B1b. Phase 3 — paying other people (mock, no setup needed)
+
+The mock has two other customers you can pay:
+
+| Name | Account number |
+|---|---|
+| Ayesha Khan | `1002003004` (already saved as "Ayesha (sister)") |
+| Bilal Ahmed | `2003004005` |
+
+Your own demo accounts are `1000000001` (Main) and `1000000002` (Savings).
+Limits for money sent to **other people**: **Rs 500,000 per transfer** and **Rs 1,000,000 per day**. Moving money between your own accounts has no limit.
+
+### 18. Account numbers
+- [ ] **18.1** Dashboard rows show "Checking · •••• 0001" and "Savings · •••• 0002".
+- [ ] **18.2** Open Main Account. The top shows **Account number 1000000001**. Tap the copy icon → it turns into a ✓.
+
+### 19. Payees list
+- [ ] **19.1** Dashboard → **Send money → Pay someone** → "Ayesha (sister)" with `A***** K*** · •••• 3004`.
+- [ ] **19.2** Swipe the row left → **Delete** → a confirmation appears → **Delete payee** → the list shows "No payees yet" with an **Add payee** button.
+
+### 20. Add a payee
+- [ ] **20.1** Tap **+**. "Verify account" stays greyed out until you've typed exactly 10 digits.
+- [ ] **20.2** Type `9999999999` → Verify → "No FinTech account has this number…".
+- [ ] **20.3** Type `1000000001` (your own) → Verify → it shows `D*** U***` (your own masked name). Add a nickname → Save → "That's your own account…". (Verifying works on purpose, but saving yourself is blocked.)
+- [ ] **20.4** Type `2003004005` → Verify → a green ✓ `B**** A****` appears and the cursor jumps to Nickname. Type `Bilal` → **Save** → Bilal is in the list.
+- [ ] **20.5** Add `2003004005` again → "You've already saved this account as a payee."
+- [ ] **20.6** Verify a number, then change one digit → the green name disappears and you must verify again.
+
+### 21. Send money to a payee
+- [ ] **21.1** Tap **Bilal**. "From" defaults to Main Account. The footer shows "Up to Rs 500,000 per transfer. Rs 1,000,000 of your Rs 1,000,000 daily limit left today."
+- [ ] **21.2** Type `600000` → a red "Max per transfer is Rs 500,000" and Review is greyed out.
+- [ ] **21.3** Type an amount bigger than Main Account's balance (shown in the From picker) but under 500,000, e.g. `499000` → "Not enough balance. Available: …".
+- [ ] **21.4** Back to Main Account. Type `5000` with the note `Dinner` → **Review payment** → "Send Rs 5,000 to Bilal?" → **Send now**.
+- [ ] **21.5** The receipt sheet shows a green ✓, the amount, To (Bilal + masked name/number), From, Note, Date and Reference.
+- [ ] **21.6** Tap **Share receipt** → the share sheet shows a picture of the receipt. Save it to Photos (or AirDrop) and check that it looks right.
+- [ ] **21.7** Tap **Done** → you're back on the payee list. Go back to the Dashboard → Main Account is Rs 5,000 lower. Its history shows "Dinner → Bilal Ahmed".
+
+### 22. Daily limit
+- [ ] **22.1** Open Bilal, set **From: Savings** (it has a Rs 1.5m "Plot sale" deposit), and pay `500000`. Then pay `400000` the same way. Open Bilal again → the footer says **Rs 95,000** left today (1,000,000 − 5,000 − 500,000 − 400,000).
+- [ ] **22.2** Type `100000` → "You can send Rs 95,000 more today."
+- [ ] **22.3** Transfers **between your own accounts** still work for any amount you have (Dashboard → Between my accounts).
+
+### 23. Own-account transfer receipt
+- [ ] **23.1** Dashboard → **Between my accounts** → Main → Savings, `1000` → Review → Send → the receipt screen appears (To: Savings, "Your account · •••• 0002"). **Done** closes it, and the balances are updated.
+
+### 24. Offline
+- [ ] **24.1** With `-mockOffline` on (see 17.2), you can't get past the dashboard. Turn it off again.
+
 ## B2. Phase 1 — testing against real Supabase
 
 First finish the setup in [PLAN.md section 4](PLAN.md#setting-up-the-hosted-project-phase-1-10-minutes) (project, tables, auth settings, URL + key). Use a **real email inbox** you can open.
