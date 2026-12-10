@@ -5,6 +5,7 @@ import Foundation
 /// so screens and tests behave like production without a server.
 ///
 /// Demo login:  demo@fintech.test  /  Password123!
+/// Other customers you can pay (add them as payees):  1002003004 (Ayesha Khan), 2003004005 (Bilal Ahmed)
 actor MockBackend: AuthService, BankingService {
     struct User { let id: UUID; let fullName: String; let password: String }
 
@@ -15,20 +16,38 @@ actor MockBackend: AuthService, BankingService {
     private var accountsByUser: [UUID: [MockAccount]]
     private var ledger: [Transaction] = []
     private var processedKeys: [String: UUID] = [:]
+    private var payeesByUser: [UUID: [StoredPayee]] = [:]
+    private var nextAccountNumber = 1_000_000_100
     private var currentUser: User?
     private let latency: Duration
 
-    struct MockAccount { let id: UUID; let name: String; let type: AccountType; let currency: String }
+    struct MockAccount {
+        let id: UUID; let name: String; let type: AccountType; let currency: String; let number: String
+    }
+    struct StoredPayee { let payee: Payee; let accountID: UUID }
+
+    /// Same defaults as the `transfer_limits` defaults in the Supabase migration.
+    static let perTransferLimitMinor: Int64 = 50_000_000    // Rs 500,000
+    static let dailyLimitMinor: Int64 = 100_000_000         // Rs 1,000,000
 
     init(latency: Duration = .milliseconds(400)) {
         self.latency = latency
         let demo = User(id: UUID(), fullName: "Demo User", password: Self.demoPassword)
-        users = [Self.demoEmail: demo]
-        let checking = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR")
-        let savings = MockAccount(id: UUID(), name: "Savings", type: .savings, currency: "PKR")
-        accountsByUser = [demo.id: [checking, savings]]
+        let ayesha = User(id: UUID(), fullName: "Ayesha Khan", password: Self.demoPassword)
+        let bilal = User(id: UUID(), fullName: "Bilal Ahmed", password: Self.demoPassword)
+        users = [Self.demoEmail: demo, "ayesha@fintech.test": ayesha, "bilal@fintech.test": bilal]
+        let checking = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "1000000001")
+        let savings = MockAccount(id: UUID(), name: "Savings", type: .savings, currency: "PKR", number: "1000000002")
+        let ayeshaAccount = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "1002003004")
+        let bilalAccount = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "2003004005")
+        accountsByUser = [demo.id: [checking, savings], ayesha.id: [ayeshaAccount], bilal.id: [bilalAccount]]
 
         ledger = Self.sampleHistory(checking: checking, savings: savings, now: Date())
+        // One payee already saved, so the list isn't empty the first time.
+        payeesByUser[demo.id] = [StoredPayee(
+            payee: Payee(id: UUID(), nickname: "Ayesha (sister)", accountNumber: ayeshaAccount.number,
+                         holderName: Self.maskName(ayesha.fullName)),
+            accountID: ayeshaAccount.id)]
     }
 
     /// ~3 months of realistic history so search, filters and paging have something to show.
@@ -59,6 +78,7 @@ actor MockBackend: AuthService, BankingService {
         result.append(entry(checking, -50_000, .fee, "Monthly account fee", daysAgo: 15, hour: 0.5))
         result.append(entry(savings, 5_000_000, .deposit, "Opening deposit", daysAgo: 85))
         result.append(entry(savings, 1_250_000, .deposit, "Profit payout", daysAgo: 30))
+        result.append(entry(savings, 150_000_000, .deposit, "Plot sale proceeds", daysAgo: 60))   // Rs 1.5m, to test limits
         return result.sorted { $0.date > $1.date }
     }
 
@@ -88,7 +108,9 @@ actor MockBackend: AuthService, BankingService {
         let user = User(id: UUID(), fullName: fullName, password: password)
         users[email] = user
         // Same as the Supabase signup trigger: every new customer gets a checking account.
-        accountsByUser[user.id] = [MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR")]
+        nextAccountNumber += 1
+        accountsByUser[user.id] = [MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR",
+                                               number: String(nextAccountNumber))]
         currentUser = user
         return .signedIn(session(for: user, email: email))
     }
@@ -104,7 +126,7 @@ actor MockBackend: AuthService, BankingService {
         return (accountsByUser[user.id] ?? []).map { acct in
             let total = ledger.filter { $0.accountID == acct.id }.reduce(Int64(0)) { $0 + $1.amount.minorUnits }
             return Account(id: acct.id, name: acct.name, type: acct.type,
-                           balance: Money(minorUnits: total, currency: acct.currency))
+                           balance: Money(minorUnits: total, currency: acct.currency), number: acct.number)
         }
     }
 
@@ -125,6 +147,74 @@ actor MockBackend: AuthService, BankingService {
                   idempotencyKey: String) async throws -> UUID {
         try await Task.sleep(for: latency)
         let user = try requireUser()
+        return try move(user: user, from: from, to: to, amount: amount, description: description,
+                        idempotencyKey: idempotencyKey)
+    }
+
+    // MARK: Payees
+
+    func payees() async throws -> [Payee] {
+        try await Task.sleep(for: latency)
+        try failIfOffline()
+        let user = try requireUser()
+        return (payeesByUser[user.id] ?? []).map(\.payee)
+    }
+
+    func lookupAccount(number: String) async throws -> String {
+        try await Task.sleep(for: latency)
+        try failIfOffline()
+        _ = try requireUser()
+        let (owner, _) = try findAccount(number: number)
+        return Self.maskName(owner.fullName)
+    }
+
+    func addPayee(nickname: String, accountNumber: String) async throws -> Payee {
+        try await Task.sleep(for: latency)
+        let user = try requireUser()
+        let (owner, account) = try findAccount(number: accountNumber)
+        guard owner.id != user.id else { throw BankingError.cannotAddOwnAccount }
+        let trimmed = nickname.trimmingCharacters(in: .whitespaces)
+        guard (1...40).contains(trimmed.count) else { throw BankingError.server("Nickname must be 1–40 characters.") }
+        var list = payeesByUser[user.id] ?? []
+        guard !list.contains(where: { $0.accountID == account.id }) else { throw BankingError.payeeAlreadyAdded }
+        let payee = Payee(id: UUID(), nickname: trimmed, accountNumber: account.number,
+                          holderName: Self.maskName(owner.fullName))
+        list.append(StoredPayee(payee: payee, accountID: account.id))
+        payeesByUser[user.id] = list
+        return payee
+    }
+
+    func deletePayee(id: UUID) async throws {
+        try await Task.sleep(for: latency)
+        let user = try requireUser()
+        payeesByUser[user.id]?.removeAll { $0.payee.id == id }
+    }
+
+    func transferLimits() async throws -> TransferLimits {
+        try await Task.sleep(for: latency)
+        try failIfOffline()
+        let user = try requireUser()
+        return TransferLimits(perTransfer: Money(minorUnits: Self.perTransferLimitMinor, currency: "PKR"),
+                              daily: Money(minorUnits: Self.dailyLimitMinor, currency: "PKR"),
+                              usedToday: Money(minorUnits: sentToOthersToday(by: user), currency: "PKR"))
+    }
+
+    func pay(payeeID: UUID, from: UUID, amount: Money, description: String,
+             idempotencyKey: String) async throws -> UUID {
+        try await Task.sleep(for: latency)
+        try failIfOffline()
+        let user = try requireUser()
+        if let existing = processedKeys["\(user.id)/\(idempotencyKey)"] { return existing }
+        guard let stored = payeesByUser[user.id]?.first(where: { $0.payee.id == payeeID }) else {
+            throw BankingError.payeeNotFound
+        }
+        return try move(user: user, from: from, to: stored.accountID, amount: amount,
+                        description: description, idempotencyKey: idempotencyKey)
+    }
+
+    /// The one place money moves — mirrors `transfer_funds()` in the database, including limits.
+    private func move(user: User, from: UUID, to: UUID, amount: Money, description: String,
+                      idempotencyKey: String) throws -> UUID {
         if let existing = processedKeys["\(user.id)/\(idempotencyKey)"] { return existing }
         guard amount.isPositive else { throw BankingError.invalidAmount }
         guard from != to else { throw BankingError.sameAccount }
@@ -134,18 +224,63 @@ actor MockBackend: AuthService, BankingService {
         guard let destination = accountsByUser.values.flatMap({ $0 }).first(where: { $0.id == to }) else {
             throw BankingError.accountNotFound
         }
+        let toSomeoneElse = !mine.contains { $0.id == to }
+        if toSomeoneElse {
+            guard amount.minorUnits <= Self.perTransferLimitMinor else { throw BankingError.overPerTransferLimit }
+            guard sentToOthersToday(by: user) + amount.minorUnits <= Self.dailyLimitMinor else {
+                throw BankingError.overDailyLimit
+            }
+        }
         let balance = ledger.filter { $0.accountID == source.id }.reduce(Int64(0)) { $0 + $1.amount.minorUnits }
         guard balance >= amount.minorUnits else { throw BankingError.insufficientFunds }
 
         let txID = UUID()
         let now = Date()
         let text = description.isEmpty ? "Transfer" : description
+        let senderName = user.fullName.isEmpty ? source.name : user.fullName
+        let receiverName = toSomeoneElse ? (owner(of: destination.id)?.fullName ?? destination.name) : destination.name
         ledger.append(Transaction(id: txID, accountID: source.id, amount: -amount, kind: .transfer,
-                                  description: "\(text) → \(destination.name)", date: now))
+                                  description: "\(text) → \(receiverName)", date: now))
         ledger.append(Transaction(id: txID, accountID: destination.id, amount: amount, kind: .transfer,
-                                  description: "\(text) ← \(source.name)", date: now))
+                                  description: "\(text) ← \(toSomeoneElse ? senderName : source.name)", date: now))
         processedKeys["\(user.id)/\(idempotencyKey)"] = txID
         return txID
+    }
+
+    /// Total sent today to accounts the user does NOT own (counts against the daily limit).
+    private func sentToOthersToday(by user: User) -> Int64 {
+        let mine = Set((accountsByUser[user.id] ?? []).map(\.id))
+        let startOfDay = Calendar.current.startOfDay(for: Date())
+        return ledger
+            .filter { mine.contains($0.accountID) && $0.kind == .transfer && !$0.amount.isPositive && $0.date >= startOfDay }
+            .filter { sent in
+                ledger.contains { $0.id == sent.id && $0.amount.isPositive && !mine.contains($0.accountID) }
+            }
+            .reduce(Int64(0)) { $0 - $1.amount.minorUnits }
+    }
+
+    private func findAccount(number: String) throws -> (User, MockAccount) {
+        let digits = AccountNumber.normalize(number)
+        guard AccountNumber.isValid(digits) else { throw BankingError.invalidAccountNumber }
+        for (userID, accounts) in accountsByUser {
+            if let account = accounts.first(where: { $0.number == digits }),
+               let owner = users.values.first(where: { $0.id == userID }) {
+                return (owner, account)
+            }
+        }
+        throw BankingError.accountNotFound
+    }
+
+    private func owner(of accountID: UUID) -> User? {
+        guard let userID = accountsByUser.first(where: { $0.value.contains { $0.id == accountID } })?.key else { return nil }
+        return users.values.first { $0.id == userID }
+    }
+
+    /// "Ayesha Khan" → "A***** K***" — enough to recognise, not enough to leak. Same as `mask_name()` in SQL.
+    static func maskName(_ name: String) -> String {
+        let words = name.split(separator: " ")
+        guard !words.isEmpty else { return "FinTech customer" }
+        return words.map { $0.prefix(1) + String(repeating: "*", count: max($0.count - 1, 1)) }.joined(separator: " ")
     }
 
     // MARK: Helpers

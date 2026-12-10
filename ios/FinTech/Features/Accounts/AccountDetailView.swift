@@ -74,6 +74,7 @@ final class AccountDetailViewModel {
 
 struct AccountDetailView: View {
     @State private var model: AccountDetailViewModel
+    @State private var copiedNumber = false
 
     init(account: Account, banking: any BankingService) {
         _model = State(initialValue: AccountDetailViewModel(account: account, banking: banking))
@@ -102,6 +103,21 @@ struct AccountDetailView: View {
                 Text(model.account.balance.formatted()).font(.title3.bold()).monospacedDigit()
             }
             LabeledContent("Type", value: model.account.type.displayName)
+            if !model.account.number.isEmpty {
+                LabeledContent("Account number") {
+                    HStack(spacing: 8) {
+                        Text(model.account.number).font(.body.monospaced()).textSelection(.enabled)
+                        Button {
+                            UIPasteboard.general.string = model.account.number
+                            copiedNumber = true
+                        } label: {
+                            Image(systemName: copiedNumber ? "checkmark" : "doc.on.doc")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(copiedNumber ? "Copied" : "Copy account number")
+                    }
+                }
+            }
             if model.filter.isActive && !model.visibleTransactions.isEmpty {
                 LabeledContent("Money in (shown)") {
                     Text(model.totalIn.formatted()).foregroundStyle(.green).monospacedDigit()

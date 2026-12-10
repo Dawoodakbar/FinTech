@@ -28,6 +28,19 @@ protocol BankingService: Sendable {
     /// so a network retry can never send money twice.
     func transfer(from: UUID, to: UUID, amount: Money, description: String,
                   idempotencyKey: String) async throws -> UUID
+
+    // MARK: Payees (Phase 3)
+
+    func payees() async throws -> [Payee]
+    /// Checks an account number exists and returns the holder's partly hidden name,
+    /// so the user can confirm they're paying the right person before saving.
+    func lookupAccount(number: String) async throws -> String
+    func addPayee(nickname: String, accountNumber: String) async throws -> Payee
+    func deletePayee(id: UUID) async throws
+    func transferLimits() async throws -> TransferLimits
+    /// Send money to a saved payee. Same idempotency rule as `transfer`; limits are enforced by the backend.
+    func pay(payeeID: UUID, from: UUID, amount: Money, description: String,
+             idempotencyKey: String) async throws -> UUID
 }
 
 extension BankingService {
