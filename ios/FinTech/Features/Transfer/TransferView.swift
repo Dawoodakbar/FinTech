@@ -105,3 +105,12 @@ struct TransferView: View {
         }
     }
 }
+
+#Preview("Between my accounts") {
+    TransferView(accounts: PreviewData.accounts, banking: PreviewData.banking)
+}
+
+#Preview("Between my accounts – offline") {
+    // Pressing Send shows the "Can't reach the server" error.
+    TransferView(accounts: PreviewData.accounts, banking: PreviewBankingStub(.offline))
+}

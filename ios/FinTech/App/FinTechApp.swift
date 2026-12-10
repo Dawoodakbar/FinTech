@@ -42,3 +42,11 @@ struct RootView: View {
         }
     }
 }
+
+#Preview("Root – signed out") {
+    RootView().environment(AppState.preview(signedIn: false))
+}
+
+#Preview("Root – signed in") {
+    RootView().environment(AppState.preview())
+}

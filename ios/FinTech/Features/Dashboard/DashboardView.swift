@@ -116,3 +116,24 @@ struct DashboardView: View {
         }
     }
 }
+
+#Preview("Dashboard") {
+    DashboardView(banking: PreviewData.banking)
+        .environment(AppState.preview())
+}
+
+#Preview("Dashboard – dark") {
+    DashboardView(banking: PreviewData.banking)
+        .environment(AppState.preview())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Dashboard – offline") {
+    DashboardView(banking: PreviewBankingStub(.offline))
+        .environment(AppState.preview())
+}
+
+#Preview("Dashboard – loading") {
+    DashboardView(banking: PreviewBankingStub(.loading))
+        .environment(AppState.preview())
+}

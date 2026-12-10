@@ -30,14 +30,20 @@ actor MockBackend: AuthService, BankingService {
     static let perTransferLimitMinor: Int64 = 50_000_000    // Rs 500,000
     static let dailyLimitMinor: Int64 = 100_000_000         // Rs 1,000,000
 
-    init(latency: Duration = .milliseconds(400)) {
+    /// Fixed ids, so previews and sample data can point at the demo user's real mock records.
+    static let demoCheckingID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+    static let demoSavingsID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+    static let ayeshaPayeeID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
+
+    /// `signedInAsDemo: true` starts already logged in as the demo user (used by SwiftUI previews).
+    init(latency: Duration = .milliseconds(400), signedInAsDemo: Bool = false) {
         self.latency = latency
         let demo = User(id: UUID(), fullName: "Demo User", password: Self.demoPassword)
         let ayesha = User(id: UUID(), fullName: "Ayesha Khan", password: Self.demoPassword)
         let bilal = User(id: UUID(), fullName: "Bilal Ahmed", password: Self.demoPassword)
         users = [Self.demoEmail: demo, "ayesha@fintech.test": ayesha, "bilal@fintech.test": bilal]
-        let checking = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "1000000001")
-        let savings = MockAccount(id: UUID(), name: "Savings", type: .savings, currency: "PKR", number: "1000000002")
+        let checking = MockAccount(id: Self.demoCheckingID, name: "Main Account", type: .checking, currency: "PKR", number: "1000000001")
+        let savings = MockAccount(id: Self.demoSavingsID, name: "Savings", type: .savings, currency: "PKR", number: "1000000002")
         let ayeshaAccount = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "1002003004")
         let bilalAccount = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "2003004005")
         accountsByUser = [demo.id: [checking, savings], ayesha.id: [ayeshaAccount], bilal.id: [bilalAccount]]
@@ -45,9 +51,10 @@ actor MockBackend: AuthService, BankingService {
         ledger = Self.sampleHistory(checking: checking, savings: savings, now: Date())
         // One payee already saved, so the list isn't empty the first time.
         payeesByUser[demo.id] = [StoredPayee(
-            payee: Payee(id: UUID(), nickname: "Ayesha (sister)", accountNumber: ayeshaAccount.number,
+            payee: Payee(id: Self.ayeshaPayeeID, nickname: "Ayesha (sister)", accountNumber: ayeshaAccount.number,
                          holderName: Self.maskName(ayesha.fullName)),
             accountID: ayeshaAccount.id)]
+        if signedInAsDemo { currentUser = demo }
     }
 
     /// ~3 months of realistic history so search, filters and paging have something to show.
@@ -93,7 +100,11 @@ actor MockBackend: AuthService, BankingService {
         return session(for: user, email: email.lowercased())
     }
 
-    func restoreSession() async -> UserSession? { nil }   // mock data lives in memory only
+    /// Mock data lives in memory only, so normally there's nothing to restore
+    /// (unless created with `signedInAsDemo: true`).
+    func restoreSession() async -> UserSession? {
+        currentUser.map { session(for: $0, email: Self.demoEmail) }
+    }
 
     func sendPasswordReset(email: String) async throws {
         try await Task.sleep(for: latency)

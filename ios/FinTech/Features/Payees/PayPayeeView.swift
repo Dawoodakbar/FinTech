@@ -184,3 +184,21 @@ struct PayPayeeView: View {
         }
     }
 }
+
+#Preview("Send to payee") {
+    NavigationStack {
+        PayPayeeView(payee: PreviewData.payee, banking: PreviewData.banking) {}
+    }
+}
+
+#Preview("Send to payee – offline") {
+    NavigationStack {
+        PayPayeeView(payee: PreviewData.payee, banking: PreviewBankingStub(.offline)) {}
+    }
+}
+
+#Preview("Send to payee – loading") {
+    NavigationStack {
+        PayPayeeView(payee: PreviewData.payee, banking: PreviewBankingStub(.loading)) {}
+    }
+}

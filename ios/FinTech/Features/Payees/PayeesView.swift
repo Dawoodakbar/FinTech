@@ -138,3 +138,29 @@ struct PayeeRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+#Preview("Payees") {
+    NavigationStack {
+        PayeesView(banking: PreviewData.banking) {}
+    }
+}
+
+#Preview("Payees – none yet") {
+    NavigationStack {
+        PayeesView(banking: PreviewBankingStub(.empty)) {}
+    }
+}
+
+#Preview("Payees – offline") {
+    NavigationStack {
+        PayeesView(banking: PreviewBankingStub(.offline)) {}
+    }
+}
+
+#Preview("Payee rows", traits: .sizeThatFitsLayout) {
+    List {
+        PayeeRow(payee: PreviewData.payee)
+        PayeeRow(payee: PreviewData.otherPayee)
+    }
+    .frame(height: 180)
+}

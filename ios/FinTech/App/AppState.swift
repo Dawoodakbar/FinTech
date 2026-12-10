@@ -39,3 +39,14 @@ final class AppState {
         phase = .signedOut
     }
 }
+
+#if DEBUG
+extension AppState {
+    /// For SwiftUI previews: an app state that is already signed in (or signed out), with instant mock data.
+    static func preview(signedIn: Bool = true) -> AppState {
+        let state = AppState(container: .preview(signedIn: signedIn))
+        state.phase = signedIn ? .signedIn(PreviewData.session) : .signedOut
+        return state
+    }
+}
+#endif

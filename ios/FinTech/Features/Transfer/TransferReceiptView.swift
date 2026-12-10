@@ -112,3 +112,14 @@ struct ReceiptCard: View {
         .font(.subheadline)
     }
 }
+
+#Preview("Receipt") {
+    NavigationStack {
+        TransferReceiptView(receipt: PreviewData.receipt) {}
+    }
+}
+
+#Preview("Receipt card", traits: .sizeThatFitsLayout) {
+    ReceiptCard(receipt: PreviewData.receipt)
+        .frame(width: 360)
+}

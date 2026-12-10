@@ -148,3 +148,12 @@ struct AddPayeeView: View {
         }
     }
 }
+
+#Preview("Add payee") {
+    // Try 2003004005 (Bilal) → Verify → nickname → Save.
+    AddPayeeView(banking: PreviewData.banking) { _ in }
+}
+
+#Preview("Add payee – offline") {
+    AddPayeeView(banking: PreviewBankingStub(.offline)) { _ in }
+}

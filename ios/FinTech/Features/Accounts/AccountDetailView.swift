@@ -281,3 +281,36 @@ extension Transaction.Kind {
         }
     }
 }
+
+#Preview("Account – history") {
+    NavigationStack {
+        AccountDetailView(account: PreviewData.checking, banking: PreviewData.banking)
+    }
+}
+
+#Preview("Account – no transactions") {
+    NavigationStack {
+        AccountDetailView(account: PreviewData.checking, banking: PreviewBankingStub(.empty))
+    }
+}
+
+#Preview("Account – offline") {
+    NavigationStack {
+        AccountDetailView(account: PreviewData.checking, banking: PreviewBankingStub(.offline))
+    }
+}
+
+#Preview("Account – loading") {
+    NavigationStack {
+        AccountDetailView(account: PreviewData.checking, banking: PreviewBankingStub(.loading))
+    }
+}
+
+#Preview("Transaction rows", traits: .sizeThatFitsLayout) {
+    List {
+        TransactionRow(transaction: PreviewData.moneyIn)
+        TransactionRow(transaction: PreviewData.moneyOut)
+        TransactionRow(transaction: PreviewData.bill)
+    }
+    .frame(height: 260)
+}
