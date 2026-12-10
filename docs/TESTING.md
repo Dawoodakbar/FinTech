@@ -1,0 +1,112 @@
+# Testing Guide
+
+There are three kinds of testing. Do them in this order:
+
+| # | Type | Who runs it | Time |
+|---|---|---|---|
+| A | **Automated iOS unit tests** | You (⌘U) + GitHub Actions | 1 min |
+| B | **Manual app testing** (checklist below) | You, in the Simulator | 10 min |
+| C | **Database tests** (Supabase) | GitHub Actions (needs Docker) | automatic |
+
+---
+
+## A. Automated iOS unit tests
+
+**In Xcode**
+1. Open `ios/FinTech.xcodeproj`.
+2. Choose an iPhone simulator at the top (e.g. *iPhone 16*).
+3. Press **⌘U** (Product → Test).
+4. Open the **Test navigator** (⌘6) to see every test with a ✅ or ❌.
+
+**From Terminal**
+```bash
+cd ios && xcodebuild test -project FinTech.xcodeproj -scheme FinTech -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+```
+Expected: `** TEST SUCCEEDED **`.
+
+**What's covered (18 tests in `ios/FinTechTests/`):**
+
+| File | Checks |
+|---|---|
+| `MoneyTests` | Parsing "25.50" → 2550 paisa; rejects "abc", "-5", "1.234"; adding money; currency formatting |
+| `MockBackendTests` | Wrong password rejected; data needs login; sign-up opens an account; transfers move money; **same idempotency key never charges twice**; can't overdraw; can't send 0 or to the same account; can't see another user's account |
+| `ViewModelTests` | Login button disabled until input is valid; wrong-password error shown; password cleared after login; transfer form validation; successful transfer |
+
+## B. Manual test checklist (Simulator)
+
+Run the app: open `ios/FinTech.xcodeproj` → choose *iPhone 16* → press **⌘R**.
+
+**Demo login:** `demo@fintech.test` / `Password123!`
+The mock backend resets every time the app restarts.
+
+Tick each one. If something fails, note **steps, expected, actual** and tell me.
+
+### 1. Login
+- [ ] **1.1** The "Sign in" button is greyed out while email/password are empty.
+- [ ] **1.2** Type a password shorter than 8 characters → button stays disabled.
+- [ ] **1.3** Demo email + wrong password (`WrongPass123`) → red "Email or password is incorrect."
+- [ ] **1.4** Demo email + `Password123!` → spinner, then the Dashboard appears.
+
+### 2. Sign up
+- [ ] **2.1** Tap "Create a new account" → a Full name field appears.
+- [ ] **2.2** Sign up with `demo@fintech.test` → "An account with this email already exists."
+- [ ] **2.3** Sign up with a new email (e.g. `me@test.com`, password `Password123!`) → Dashboard shows **one** "Main Account" with balance 0.
+- [ ] **2.4** With only one account, "Transfer money" is disabled.
+
+### 3. Dashboard
+- [ ] **3.1** After demo login: greeting "Hello, Demo User", total balance, and two accounts (Main Account, Savings).
+- [ ] **3.2** Total = sum of both account balances.
+- [ ] **3.3** Pull down to refresh → still the same balances.
+
+### 4. Account details
+- [ ] **4.1** Tap "Main Account" → history shows Salary (green, +), Groceries, Electricity bill, newest first.
+- [ ] **4.2** Back button returns to the Dashboard.
+
+### 5. Transfer
+- [ ] **5.1** Tap "Transfer money" → From = Main Account, To = Savings.
+- [ ] **5.2** Amount `abc` or empty → "Review transfer" is disabled.
+- [ ] **5.3** Set From and To to the same account → disabled.
+- [ ] **5.4** Amount larger than the balance (e.g. `99999999`) → Review → Send → "Not enough balance for this transfer."
+- [ ] **5.5** Amount `1000`, note `Rent` → Review → a confirmation shows the formatted amount → Send → the sheet closes.
+- [ ] **5.6** Dashboard: Main Account is 1,000 lower and Savings 1,000 higher; the total is unchanged.
+- [ ] **5.7** Open Savings → "Rent ← Main Account" in green at the top.
+
+### 6. Security / privacy
+- [ ] **6.1** While on the Dashboard, open the app switcher (⇧⌘H twice in the Simulator) → balances are hidden by a blank cover.
+- [ ] **6.2** Tap "Sign out" → back to the Login screen.
+- [ ] **6.3** Relaunch the app → you must sign in again (Phase 1 will add session restore).
+
+### 7. Appearance
+- [ ] **7.1** Dark mode (Simulator: Features → Toggle Appearance, ⇧⌘A) → everything readable.
+- [ ] **7.2** Rotate to landscape (⌘→) → layout still usable.
+- [ ] **7.3** Larger text (Settings → Accessibility → Larger Text) → no text cut off.
+
+## C. Database tests (Supabase)
+
+`supabase/tests/core_banking_test.sql` has 13 checks:
+
+- sign-up creates a profile and an account
+- RLS: a user sees only their own accounts and balances
+- a transfer moves money, and retrying with the same key doesn't charge twice
+- no overdraft, and no spending from someone else's account
+- clients can't write the ledger directly
+- the ledger can't be edited, even by the database owner
+
+These run automatically on GitHub (**Supabase CI** workflow) whenever `supabase/` changes.
+
+To run them on your Mac you need Docker Desktop, then:
+```bash
+supabase start      # first time downloads images (~2 GB)
+supabase test db
+supabase stop
+```
+
+## Reporting a bug
+
+```
+Test: 5.4
+Steps: Transfer 99999999 from Main to Savings, tap Send
+Expected: "Not enough balance" error
+Actual: app froze / no message
+Simulator: iPhone 16, iOS 18.x
+```

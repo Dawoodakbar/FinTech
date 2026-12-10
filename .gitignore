@@ -1,0 +1,12 @@
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+*.xcuserstate
+build/
+
+# Secrets — never commit these
+.env
+.env.*
+*.p12
+*.mobileprovision

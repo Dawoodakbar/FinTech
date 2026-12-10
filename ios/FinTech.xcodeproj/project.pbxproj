@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		1880E1F630CAC500005B0FF3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1880E1CF30CAC429005B0FF3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1880E1D630CAC429005B0FF3;
+			remoteInfo = FinTech;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		1880E1D730CAC429005B0FF3 /* FinTech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinTech.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1880E1F030CAC500005B0FF3 /* FinTechTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FinTechTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = FinTech;
 			sourceTree = "<group>";
 		};
+		1880E1F130CAC500005B0FF3 /* FinTechTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FinTechTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		1880E1D430CAC429005B0FF3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1880E1F430CAC500005B0FF3 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				1880E1D930CAC429005B0FF3 /* FinTech */,
+				1880E1F130CAC500005B0FF3 /* FinTechTests */,
 				1880E1D830CAC429005B0FF3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				1880E1D730CAC429005B0FF3 /* FinTech.app */,
+				1880E1F030CAC500005B0FF3 /* FinTechTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 1880E1D730CAC429005B0FF3 /* FinTech.app */;
 			productType = "com.apple.product-type.application";
 		};
+		1880E1F230CAC500005B0FF3 /* FinTechTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1880E1FA30CAC500005B0FF3 /* Build configuration list for PBXNativeTarget "FinTechTests" */;
+			buildPhases = (
+				1880E1F330CAC500005B0FF3 /* Sources */,
+				1880E1F430CAC500005B0FF3 /* Frameworks */,
+				1880E1F530CAC500005B0FF3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1880E1F730CAC500005B0FF3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1880E1F130CAC500005B0FF3 /* FinTechTests */,
+			);
+			name = FinTechTests;
+			packageProductDependencies = (
+			);
+			productName = FinTechTests;
+			productReference = 1880E1F030CAC500005B0FF3 /* FinTechTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					1880E1D630CAC429005B0FF3 = {
 						CreatedOnToolsVersion = 16.4;
+					};
+					1880E1F230CAC500005B0FF3 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 1880E1D630CAC429005B0FF3;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				1880E1D630CAC429005B0FF3 /* FinTech */,
+				1880E1F230CAC500005B0FF3 /* FinTechTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		1880E1D530CAC429005B0FF3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1880E1F530CAC500005B0FF3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1880E1F330CAC500005B0FF3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1880E1F730CAC500005B0FF3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1880E1D630CAC429005B0FF3 /* FinTech */;
+			targetProxy = 1880E1F630CAC500005B0FF3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		1880E1E030CAC42E005B0FF3 /* Debug */ = {
@@ -178,7 +253,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -236,7 +311,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -302,6 +377,44 @@
 			};
 			name = Release;
 		};
+		1880E1F830CAC500005B0FF3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 67LX5VUZH5;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.FinTechTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FinTech.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FinTech";
+			};
+			name = Debug;
+		};
+		1880E1F930CAC500005B0FF3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 67LX5VUZH5;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.FinTechTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FinTech.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FinTech";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -319,6 +432,15 @@
 			buildConfigurations = (
 				1880E1E330CAC42E005B0FF3 /* Debug */,
 				1880E1E430CAC42E005B0FF3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1880E1FA30CAC500005B0FF3 /* Build configuration list for PBXNativeTarget "FinTechTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1880E1F830CAC500005B0FF3 /* Debug */,
+				1880E1F930CAC500005B0FF3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

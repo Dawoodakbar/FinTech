@@ -1,0 +1,96 @@
+import SwiftUI
+
+@MainActor
+@Observable
+final class DashboardViewModel {
+    private(set) var accounts: [Account] = []
+    private(set) var isLoading = false
+    private(set) var errorMessage: String?
+
+    let banking: any BankingService
+
+    init(banking: any BankingService) {
+        self.banking = banking
+    }
+
+    /// Total across accounts (all mock accounts share one currency).
+    var totalBalance: Money? {
+        guard let first = accounts.first else { return nil }
+        return accounts.dropFirst().reduce(first.balance) { $0 + $1.balance }
+    }
+
+    func load() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            accounts = try await banking.accounts()
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+struct DashboardView: View {
+    @Environment(AppState.self) private var appState
+    @State private var model: DashboardViewModel
+    @State private var showTransfer = false
+
+    init(banking: any BankingService) {
+        _model = State(initialValue: DashboardViewModel(banking: banking))
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Hello, \(appState.session?.fullName ?? "")").font(.subheadline).foregroundStyle(.secondary)
+                        Text(model.totalBalance?.formatted() ?? "—").font(.largeTitle.bold())
+                        Text("Total balance").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 8)
+                }
+
+                if let error = model.errorMessage {
+                    Section { Text(error).foregroundStyle(.red) }
+                }
+
+                Section("Accounts") {
+                    ForEach(model.accounts) { account in
+                        NavigationLink(value: account) {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(account.name).font(.headline)
+                                    Text(account.type.displayName).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(account.balance.formatted()).monospacedDigit()
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    Button { showTransfer = true } label: {
+                        Label("Transfer money", systemImage: "arrow.left.arrow.right")
+                    }
+                    .disabled(model.accounts.count < 2)
+                }
+            }
+            .navigationTitle("FinTech")
+            .navigationDestination(for: Account.self) { account in
+                AccountDetailView(account: account, banking: model.banking)
+            }
+            .toolbar {
+                Button("Sign out") { Task { await appState.signOut() } }
+            }
+            .overlay { if model.isLoading && model.accounts.isEmpty { ProgressView() } }
+            .task { await model.load() }
+            .refreshable { await model.load() }
+            .sheet(isPresented: $showTransfer, onDismiss: { Task { await model.load() } }) {
+                TransferView(accounts: model.accounts, banking: model.banking)
+            }
+        }
+    }
+}
