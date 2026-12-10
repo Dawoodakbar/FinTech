@@ -3,7 +3,8 @@
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
 >
-> **Where we are (10 Dec 2026):** Phase 0 done. **Phase 1 code is written** (branch `feature/phase-1-auth`):
+> **Where we are (10 Dec 2026):** Phase 0 done. **Phase 2 (history) done on the mock** (branch `feature/phase-2-history`).
+> **Phase 1 code is written** (branch `feature/phase-1-auth`):
 > the app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
 > until then it keeps using the mock. **Your next step:** [create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes).
 
@@ -65,7 +66,7 @@ FinTech/
 │   │   └── Features/             ← one folder per screen group
 │   │       ├── Auth/                 (LoginView + LoginViewModel)
 │   │       ├── Dashboard/            (DashboardView + DashboardViewModel)
-│   │       ├── Accounts/             (AccountDetailView + ViewModel)
+│   │       ├── Accounts/             (AccountDetailView, TransactionFilter, TransactionDetailView)
 │   │       └── Transfer/             (TransferView + ViewModel)
 │   └── FinTechTests/             ← unit tests (run with ⌘U in Xcode)
 ├── supabase/
@@ -246,11 +247,14 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] Automatic choice of backend: Supabase if configured, otherwise mock (`-useMockBackend` forces the mock)
 - [ ] Branch protection on GitHub (CI must pass before merging into `main`)
 
-### Phase 2 — Real accounts and history
+### Phase 2 — Real accounts and history ✅ (code done; branch `feature/phase-2-history`)
 - [x] Load accounts, balances and transactions from Supabase (already in `SupabaseBackend`)
-- [ ] Pull-to-refresh, empty states, loading and error states
-- [ ] Transaction search and filter (date, type)
-- [ ] Pagination for long histories
+- [x] Pull-to-refresh, empty states, loading and error states (with "Try again")
+- [x] Transaction search (description or amount) and filters (money in/out, last 7/30/90 days)
+- [x] History grouped by day; totals of what's shown
+- [x] Pagination: 20 per page, older pages load as you scroll (`before` date cursor)
+- [x] Transaction detail ("receipt") screen with a copyable reference
+- [x] `-mockOffline` launch argument to test error screens by hand
 
 ### Phase 3 — Payments
 - [ ] Transfer between own accounts via `transfer_funds()`

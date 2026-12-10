@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTech Setup Guide</title>
+<style>
+  :root {
+    --bg: #ffffff; --bg-soft: #f6f7f9; --bg-code: #f2f4f7; --text: #1c2430; --muted: #5d6b7c;
+    --border: #e1e5eb; --accent: #2f6fdb; --accent-soft: #e8f0fd; --ok: #1f8a4c; --warn: #b26a00;
+    --warn-soft: #fff5e5; --bad: #c0392b; --bad-soft: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12161c; --bg-soft: #1a2029; --bg-code: #1e2530; --text: #e4e9f0; --muted: #9aa7b7;
+      --border: #2c3542; --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4cc286; --warn: #f0b35a;
+      --warn-soft: #2e2516; --bad: #ff8a7d; --bad-soft: #33201e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12161c; --bg-soft: #1a2029; --bg-code: #1e2530; --text: #e4e9f0; --muted: #9aa7b7;
+    --border: #2c3542; --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4cc286; --warn: #f0b35a;
+    --warn-soft: #2e2516; --bad: #ff8a7d; --bad-soft: #33201e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--border); }
+  nav h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  nav ol { margin: 0; padding-left: 22px; font-size: 14px; }
+  nav li { margin: 5px 0; }
+  nav a { color: var(--text); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  main { padding: 32px 44px 80px; min-width: 0; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 25px; margin: 56px 0 14px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  .lead { color: var(--muted); font-size: 18px; margin: 0 0 24px; }
+  a { color: var(--accent); }
+  code { font: 13.5px/1.5 "SF Mono", Menlo, Consolas, monospace; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; }
+  pre { position: relative; background: var(--bg-code); border: 1px solid var(--border); border-radius: 8px;
+        padding: 14px 16px; overflow-x: auto; margin: 10px 0 18px; }
+  pre code { background: none; padding: 0; font-size: 13px; white-space: pre; }
+  .copy { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 3px 9px; border-radius: 6px;
+          border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; }
+  .copy:hover { color: var(--accent); border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--bg-soft); font-weight: 600; }
+  .note, .warn, .bad { border-radius: 8px; padding: 12px 16px; margin: 14px 0; border-left: 4px solid; }
+  .note { background: var(--accent-soft); border-color: var(--accent); }
+  .warn { background: var(--warn-soft); border-color: var(--warn); }
+  .bad { background: var(--bad-soft); border-color: var(--bad); }
+  .note p, .warn p, .bad p { margin: 4px 0; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 12px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px;
+         border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600;
+         display: flex; align-items: center; justify-content: center; }
+  .tree { font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--bg-soft);
+          border: 1px solid var(--border); color: var(--muted); margin-left: 6px; vertical-align: middle; }
+  .check li { list-style: none; margin-left: -20px; }
+  .check li::before { content: "☐ "; color: var(--muted); }
+  .theme { position: fixed; top: 12px; right: 14px; font-size: 13px; padding: 5px 10px; border-radius: 6px;
+           border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; z-index: 2; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 20px 16px; }
+    main { padding: 24px 16px 60px; }
+    h1 { font-size: 27px; }
+  }
+  @media print { nav, .copy, .theme { display: none; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<button class="theme" id="themeBtn" type="button">Toggle theme</button>
+<div class="layout">
+<nav>
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#overview">What we built</a></li>
+    <li><a href="#tools">Tools on your Mac</a></li>
+    <li><a href="#xcode">Xcode version problem</a></li>
+    <li><a href="#create">Create the Xcode project</a></li>
+    <li><a href="#layout">Repository layout</a></li>
+    <li><a href="#arch">App architecture (code)</a></li>
+    <li><a href="#tests-target">Unit test target &amp; scheme</a></li>
+    <li><a href="#supabase-local">Supabase folder &amp; SQL</a></li>
+    <li><a href="#sdk">Supabase Swift package</a></li>
+    <li><a href="#git">Git setup</a></li>
+    <li><a href="#github">GitHub: login, repo, push</a></li>
+    <li><a href="#ci">Workflows (CI/CD)</a></li>
+    <li><a href="#supabase-hosted">Hosted Supabase project</a></li>
+    <li><a href="#daily">Feature workflow</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#checklist">Full checklist</a></li>
+  </ol>
+</nav>
+<main>
+<h1>FinTech: setup guide</h1>
+<p class="lead">Every step used to set up this project, in order, so you can build a new one the same way by hand.</p>
+
+<div class="note"><p><strong>How to use this guide:</strong> follow the sections top to bottom for a new project. Text in <code>grey boxes</code> is typed exactly. Click <strong>Copy</strong> on any command block. Replace <code>FinTech</code> with your new project's name where it appears.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="overview">1. What we built</h2>
+<table>
+  <tr><th>Part</th><th>Technology</th><th>Where</th></tr>
+  <tr><td>iPhone app</td><td>Swift + SwiftUI, iOS 17+, MVVM</td><td><code>ios/</code></td></tr>
+  <tr><td>Backend</td><td>Supabase (Postgres database + Auth)</td><td><code>supabase/</code></td></tr>
+  <tr><td>Fake backend for development</td><td><code>MockBackend</code> (in-app, in-memory)</td><td><code>ios/FinTech/Core/Services/Mock/</code></td></tr>
+  <tr><td>Automation</td><td>GitHub Actions + Dependabot</td><td><code>.github/</code></td></tr>
+  <tr><td>Documentation</td><td>Markdown + this page</td><td><code>docs/</code></td></tr>
+</table>
+<p>Order we did things: Xcode project → folder layout → architecture → test target → database SQL → workflows → git commit → GitHub → Supabase SDK (Phase 1).</p>
+
+<!-- ============================================================ -->
+<h2 id="tools">2. Tools on your Mac</h2>
+<table>
+  <tr><th>Tool</th><th>Why</th><th>Install</th><th>Check</th></tr>
+  <tr><td>Xcode</td><td>Build iOS apps</td><td>App Store, or <a href="https://developer.apple.com/download/all/">developer.apple.com/download/all</a></td><td><code>xcodebuild -version</code></td></tr>
+  <tr><td>Homebrew</td><td>Installs the other tools</td><td><a href="https://brew.sh">brew.sh</a></td><td><code>brew --version</code></td></tr>
+  <tr><td>git</td><td>Version control</td><td>Comes with Xcode</td><td><code>git --version</code></td></tr>
+  <tr><td>GitHub CLI (<code>gh</code>)</td><td>Log in, create repos and PRs from Terminal</td><td><code>brew install gh</code></td><td><code>gh --version</code></td></tr>
+  <tr><td>Supabase CLI</td><td>Create config, migrations, push the database</td><td><code>brew install supabase/tap/supabase</code></td><td><code>supabase --version</code></td></tr>
+  <tr><td>Docker Desktop <span class="pill">optional</span></td><td>Only to run Supabase <em>locally</em>. CI does this for us.</td><td><a href="https://www.docker.com/products/docker-desktop/">docker.com</a></td><td><code>docker --version</code></td></tr>
+</table>
+<pre><code>brew install gh supabase/tap/supabase</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="xcode">3. Xcode version problem (old Intel Mac)</h2>
+<p>Your Mac is Intel, on macOS Sequoia 15.7, with Xcode 16.4.</p>
+<table>
+  <tr><th>Xcode</th><th>Runs on this Mac?</th><th>Can upload to App Store / TestFlight?</th></tr>
+  <tr><td>16.4</td><td>✅</td><td>❌ No. Since 28 Apr 2026 Apple requires Xcode 26 or newer</td></tr>
+  <tr><td><strong>26.0 – 26.3</strong></td><td>✅ (needs macOS 15.6+)</td><td>✅ until Apple requires the iOS 27 SDK (~Apr 2027)</td></tr>
+  <tr><td>27</td><td>❌ needs macOS Tahoe 26.6+</td><td>✅</td></tr>
+</table>
+<ol class="steps">
+  <li>Download <strong>Xcode 26.3</strong> (<code>.xip</code> file) from <a href="https://developer.apple.com/download/all/">developer.apple.com/download/all</a>, double-click it to unpack, then drag it into Applications. You can keep 16.4 alongside it.</li>
+  <li>Target <strong>iOS 17</strong> and wrap newer APIs in <code>if #available</code>, so the code builds on 16.4, 26 and 27.</li>
+  <li>Let <strong>GitHub Actions</strong> build with the newest Xcode. Later, upload to TestFlight from CI, so your Mac's Xcode version never blocks a release.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="create">4. Create the Xcode project</h2>
+<ol class="steps">
+  <li>Create the folder: <code>mkdir -p ~/Documents/FinTech</code></li>
+  <li>Xcode → <strong>File → New → Project…</strong> → <strong>iOS → App</strong> → Next.</li>
+  <li>Product Name: <code>FinTech</code> · Team: your Apple ID team · Organization Identifier: e.g. <code>com.yourname</code> · Interface: <strong>SwiftUI</strong> · Language: <strong>Swift</strong> · Testing System: <strong>None</strong> for now (we add tests in section 7) · Storage: <strong>None</strong>.</li>
+  <li>Save it <em>inside</em> <code>~/Documents/FinTech</code>. Tick <strong>Create Git repository</strong>.</li>
+  <li>Select the project (blue icon) → target <strong>FinTech</strong> → <strong>General → Minimum Deployments → iOS 17.0</strong>.</li>
+</ol>
+<div class="note"><p><strong>Folders appear automatically.</strong> Xcode 16+ projects use <em>synchronized folders</em>: any file you add to the <code>FinTech/</code> folder on disk shows up in Xcode by itself, with no dragging needed. (In the project file this is <code>PBXFileSystemSynchronizedRootGroup</code>.)</p></div>
+
+<!-- ============================================================ -->
+<h2 id="layout">5. Repository layout (monorepo)</h2>
+<p>We keep the app, database and docs in one repository. Move the Xcode project into an <code>ios/</code> folder (close Xcode first):</p>
+<pre><code>cd ~/Documents/FinTech
+mkdir -p ios docs supabase .github/workflows
+git mv FinTech ios/FinTech
+git mv FinTech.xcodeproj ios/FinTech.xcodeproj</code></pre>
+<p>Then open <code>ios/FinTech.xcodeproj</code>. Final layout:</p>
+<pre class="tree"><code>FinTech/
+├── ios/
+│   ├── FinTech.xcodeproj
+│   ├── FinTech/                    app code
+│   │   ├── App/                    FinTechApp, AppState, AppContainer
+│   │   ├── Core/
+│   │   │   ├── Domain/             Money, Models (Account, Transaction, errors)
+│   │   │   ├── Services/           Services.swift (protocols)
+│   │   │   │   ├── Mock/           MockBackend.swift
+│   │   │   │   └── Supabase/       SupabaseBackend.swift, SupabaseConfig.swift
+│   │   │   └── Security/           KeychainStore.swift
+│   │   └── Features/
+│   │       ├── Auth/               LoginView (+ LoginViewModel)
+│   │       ├── Dashboard/          DashboardView (+ ViewModel)
+│   │       ├── Accounts/           AccountDetailView (+ ViewModel)
+│   │       └── Transfer/           TransferView (+ ViewModel)
+│   └── FinTechTests/               unit tests
+├── supabase/
+│   ├── config.jsonc                local Supabase settings
+│   ├── migrations/                 database changes (SQL), in order
+│   └── tests/                      database tests (pgTAP)
+├── docs/                           PLAN.md, TESTING.md, this guide
+├── .github/
+│   ├── workflows/                  ios-ci.yml, supabase-ci.yml, supabase-deploy.yml
+│   └── dependabot.yml
+├── .gitignore
+└── README.md</code></pre>
+<p>Create <code>.gitignore</code> at the root:</p>
+<pre><code># macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+*.xcuserstate
+build/
+
+# Secrets — never commit these
+.env
+.env.*
+*.p12
+*.mobileprovision</code></pre>
+<p>If <code>xcuserdata</code> was already committed, untrack it: <code>git rm -r --cached ios/FinTech.xcodeproj/xcuserdata</code></p>
+
+<!-- ============================================================ -->
+<h2 id="arch">6. App architecture (the pattern)</h2>
+<p><strong>MVVM + protocol-based services.</strong> Screens never talk to a server directly. They go through a protocol, and a container picks the implementation (mock or real).</p>
+<pre class="tree"><code>View (SwiftUI)  →  ViewModel (@Observable)  →  Service protocol  →  MockBackend | SupabaseBackend</code></pre>
+<table>
+  <tr><th>File</th><th>What goes in it</th></tr>
+  <tr><td><code>Core/Domain/Money.swift</code></td><td>Money as <code>Int64</code> minor units (paisa), never <code>Double</code>. Parsing and formatting.</td></tr>
+  <tr><td><code>Core/Domain/Models.swift</code></td><td><code>UserSession</code>, <code>Account</code>, <code>Transaction</code>, <code>BankingError</code> (friendly messages)</td></tr>
+  <tr><td><code>Core/Services/Services.swift</code></td><td><code>protocol AuthService</code>, <code>protocol BankingService</code></td></tr>
+  <tr><td><code>Core/Services/Mock/MockBackend.swift</code></td><td>An <code>actor</code> that implements both protocols with fake data and the same rules as the database</td></tr>
+  <tr><td><code>Core/Security/KeychainStore.swift</code></td><td>Save, read and delete secrets in the Keychain</td></tr>
+  <tr><td><code>App/AppContainer.swift</code></td><td>The single place that picks Mock or Supabase</td></tr>
+  <tr><td><code>App/AppState.swift</code></td><td>Who is signed in: <code>launching / signedOut / signedIn</code></td></tr>
+  <tr><td><code>Features/&lt;Name&gt;/&lt;Name&gt;View.swift</code></td><td>The screen, plus its <code>&lt;Name&gt;ViewModel</code> class</td></tr>
+</table>
+<h3>The core protocol</h3>
+<pre><code>protocol BankingService: Sendable {
+    func accounts() async throws -> [Account]
+    func transactions(accountID: UUID) async throws -> [Transaction]
+    func transfer(from: UUID, to: UUID, amount: Money, description: String,
+                  idempotencyKey: String) async throws -> UUID
+}</code></pre>
+<h3>A ViewModel</h3>
+<pre><code>@MainActor
+@Observable
+final class DashboardViewModel {
+    private(set) var accounts: [Account] = []
+    private(set) var errorMessage: String?
+    let banking: any BankingService            // a protocol, so tests can pass the mock
+
+    init(banking: any BankingService) { self.banking = banking }
+
+    func load() async {
+        do { accounts = try await banking.accounts(); errorMessage = nil }
+        catch { errorMessage = error.localizedDescription }
+    }
+}</code></pre>
+<h3>The container</h3>
+<pre><code>struct AppContainer: Sendable {
+    let auth: any AuthService
+    let banking: any BankingService
+
+    static let live: AppContainer = {
+        if SupabaseConfig.isConfigured, let url = URL(string: SupabaseConfig.url) {
+            let backend = SupabaseBackend(url: url, anonKey: SupabaseConfig.anonKey)
+            return AppContainer(auth: backend, banking: backend)
+        }
+        let backend = MockBackend()
+        return AppContainer(auth: backend, banking: backend)
+    }()
+}</code></pre>
+<h3>Recipe for every new feature</h3>
+<ol class="steps">
+  <li>Add the model in <code>Core/Domain</code>.</li>
+  <li>Add the function to the protocol in <code>Services.swift</code>.</li>
+  <li>Implement it in <code>MockBackend</code> with fake data.</li>
+  <li>Create <code>Features/X/XView.swift</code> with an <code>XViewModel</code>.</li>
+  <li>Add the database table or function as a new migration, with RLS.</li>
+  <li>Implement it in <code>SupabaseBackend</code>.</li>
+  <li>Write manual test steps in <code>docs/TESTING.md</code>.</li>
+</ol>
+<h3>Security basics built in from day one</h3>
+<ul>
+  <li>Tokens live only in the Keychain (<code>kSecAttrAccessibleWhenUnlockedThisDeviceOnly</code>).</li>
+  <li>A privacy cover hides balances in the app switcher (an overlay when <code>scenePhase != .active</code>).</li>
+  <li>The password field is cleared after login. Transfers need a confirmation dialog and an idempotency key.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="tests-target">7. Unit test target &amp; shared scheme</h2>
+<ol class="steps">
+  <li>Xcode → <strong>File → New → Target… → iOS → Unit Testing Bundle</strong>. Name: <code>FinTechTests</code> · Testing System: <strong>Swift Testing</strong> · Target to be Tested: <strong>FinTech</strong>.</li>
+  <li>Make the scheme shared so CI can see it: <strong>Product → Scheme → Manage Schemes…</strong> → tick <strong>Shared</strong> next to <code>FinTech</code>. This creates <code>FinTech.xcodeproj/xcshareddata/xcschemes/FinTech.xcscheme</code>; commit it.</li>
+  <li>Check that <strong>Product → Scheme → Edit Scheme → Test</strong> lists <code>FinTechTests</code>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="supabase-local">8. Supabase folder &amp; database SQL</h2>
+<pre><code>cd ~/Documents/FinTech
+supabase init</code></pre>
+<p>This creates <code>supabase/config.jsonc</code> (newer CLI) or <code>config.toml</code> (older CLI). In it we changed:</p>
+<table>
+  <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+  <tr><td><code>project_id</code></td><td><code>"fintech"</code></td><td>Name of the local stack</td></tr>
+  <tr><td><code>minimum_password_length</code></td><td><code>8</code></td><td>Stronger passwords</td></tr>
+  <tr><td><code>password_requirements</code></td><td><code>"letters_digits"</code></td><td>Must mix letters and numbers</td></tr>
+  <tr><td><code>enable_confirmations</code> (email)</td><td><code>true</code></td><td>Users must confirm their email</td></tr>
+  <tr><td><code>secure_password_change</code></td><td><code>true</code></td><td>Must have logged in recently to change the password</td></tr>
+</table>
+<p>Create a migration (the CLI adds a timestamp to the filename):</p>
+<pre><code>supabase migration new core_banking</code></pre>
+<p>Our <code>supabase/migrations/…_core_banking.sql</code> contains:</p>
+<ul>
+  <li><strong>Tables:</strong> <code>profiles</code>, <code>accounts</code>, <code>transactions</code>, <code>ledger_entries</code> (double entry, <code>BIGINT</code> minor units)</li>
+  <li><strong>View:</strong> <code>account_balances</code> with <code>security_invoker = true</code>, so RLS applies</li>
+  <li><strong>Row Level Security</strong> on every table, with <em>read-own-rows</em> policies only and no write policies</li>
+  <li><strong>Triggers:</strong> the ledger is append-only, and every new user automatically gets a profile and a "Main Account"</li>
+  <li><strong>Function:</strong> <code>transfer_funds()</code>. It's <code>security definer</code> with an empty <code>search_path</code>, locks both accounts, checks ownership, balance and currency, and stores an idempotency key.</li>
+</ul>
+<p>Database tests go in <code>supabase/tests/*.sql</code> using pgTAP (<code>select plan(n); … select * from finish();</code>). They run locally with <code>supabase test db</code> (needs Docker) or automatically in CI.</p>
+
+<!-- ============================================================ -->
+<h2 id="sdk">9. Supabase Swift package</h2>
+<ol class="steps">
+  <li>Xcode → <strong>File → Add Package Dependencies…</strong></li>
+  <li>Paste <code>https://github.com/supabase/supabase-swift</code> → Dependency Rule: <strong>Up to Next Major</strong> from <code>2.55.8</code> → Add Package.</li>
+  <li>Choose the product <strong>Supabase</strong> → add it to target <strong>FinTech</strong>.</li>
+  <li>Commit <code>ios/FinTech.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved</code> so everyone gets the same versions.</li>
+  <li>Create <code>Core/Services/Supabase/SupabaseConfig.swift</code> holding <code>url</code> and <code>anonKey</code>, empty until you have a project.</li>
+</ol>
+<div class="warn"><p>Version 2.55.8 needs Swift tools 6.1. Xcode 16.4 (Swift 6.1.2) is fine. The first package download can take several minutes on a slow connection.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="git">10. Git setup</h2>
+<pre><code>git config --global user.name  "Your Name"
+git config --global user.email "you@example.com"   # same email as your GitHub account
+git config --global init.defaultBranch main</code></pre>
+<p>First commit:</p>
+<pre><code>cd ~/Documents/FinTech
+git add -A
+git commit -m "Set up project foundation"</code></pre>
+<div class="note"><p><strong>Why you couldn't see files earlier:</strong> Claude worked in a <em>git worktree</em>, a second copy of the repo in the hidden folder <code>.claude/worktrees/…</code>, on its own branch. Xcode showed <code>~/Documents/FinTech</code> on <code>main</code>, which hadn't changed. Work from a worktree only appears in your folder after it's merged or pushed and you pull or switch to that branch:</p>
+<pre><code>git fetch
+git switch feature/phase-1-auth     # see a feature branch
+git switch main &amp;&amp; git pull         # back to main, latest</code></pre></div>
+
+<!-- ============================================================ -->
+<h2 id="github">11. GitHub: login, repo, push</h2>
+<h3>11.1 Log in with the GitHub CLI</h3>
+<pre><code>gh auth login --hostname github.com --git-protocol https --web</code></pre>
+<ol class="steps">
+  <li>Answer <code>Y</code> to "Authenticate Git with your GitHub credentials?"</li>
+  <li>Copy the 8-character code it prints (e.g. <code>ABCD-1234</code>).</li>
+  <li>Open <a href="https://github.com/login/device">github.com/login/device</a>, paste the code → Continue → <strong>Authorize</strong>.</li>
+  <li>Check it worked: <code>gh auth status</code> should say "Logged in".</li>
+</ol>
+<div class="bad"><p><strong>Problem we hit: <code>mkdir /Users/apple/.config/gh: permission denied</code></strong></p>
+<p>Your <code>~/.config</code> folder was owned by <code>root</code>. Fix it once (asks for your Mac password):</p>
+<pre><code>sudo chown -R "$(whoami)":staff ~/.config</code></pre>
+<p>Workaround we used instead: store the gh login elsewhere:</p>
+<pre><code>mkdir -p ~/.gh-config &amp;&amp; chmod 700 ~/.gh-config
+GH_CONFIG_DIR=~/.gh-config gh auth login --hostname github.com --git-protocol https --web</code></pre></div>
+<h3>11.2 Allow pushing workflow files</h3>
+<p>GitHub refuses pushes that include <code>.github/workflows/</code> unless the login has the <strong>workflow</strong> permission:</p>
+<pre><code>gh auth refresh -h github.com -s workflow</code></pre>
+<h3>11.3 Create the repo and push</h3>
+<pre><code>cd ~/Documents/FinTech
+gh repo create FinTech --private --source=. --remote=origin --push</code></pre>
+<p>If the repo already exists on GitHub (empty):</p>
+<pre><code>git remote add origin https://github.com/&lt;your-username&gt;/FinTech.git
+git push -u origin main</code></pre>
+<p>If you used <code>~/.gh-config</code>, tell git to use that login for this repo:</p>
+<pre><code>git config credential.https://github.com.helper ''
+git config --add credential.https://github.com.helper '!GH_CONFIG_DIR=$HOME/.gh-config gh auth git-credential'</code></pre>
+<table>
+  <tr><th>Private repo</th><th>Public repo</th></tr>
+  <tr><td>Only you can see it. 2,000 free Actions minutes a month (macOS minutes count 10×).</td><td>Anyone can see the code. Unlimited free Actions minutes and free CodeQL.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="ci">12. Workflows (CI/CD)</h2>
+<p>Workflows are YAML files in <code>.github/workflows/</code>. GitHub runs them on its own machines when you push. See them in the repo's <strong>Actions</strong> tab and on every pull request.</p>
+<table>
+  <tr><th>File</th><th>Runs when</th><th>Does</th></tr>
+  <tr><td><code>ios-ci.yml</code></td><td>Push/PR changing <code>ios/</code></td><td>Newest Xcode → build → run unit tests on an iPhone simulator</td></tr>
+  <tr><td><code>supabase-ci.yml</code></td><td>Push/PR changing <code>supabase/</code></td><td>Starts a temporary Supabase in Docker, applies migrations, lints SQL, runs pgTAP tests</td></tr>
+  <tr><td><code>supabase-deploy.yml</code></td><td>Push to <code>main</code> changing migrations, or manual</td><td>Pushes migrations to the hosted Supabase (needs 3 secrets; skips if they're missing)</td></tr>
+  <tr><td><code>dependabot.yml</code></td><td>Weekly</td><td>Opens PRs to update GitHub Actions versions</td></tr>
+</table>
+<h3>ios-ci.yml</h3>
+<pre><code>name: iOS CI
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios-ci.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Pick an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Build and run unit tests
+        run: |
+          xcodebuild test -project FinTech.xcodeproj -scheme FinTech \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: ios/TestResults.xcresult</code></pre>
+<p>Build only, without tests? Change <code>xcodebuild test</code> to <code>xcodebuild build</code> and use <code>-destination 'generic/platform=iOS Simulator'</code>.</p>
+<h3>supabase-ci.yml</h3>
+<pre><code>name: Supabase CI
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/supabase-ci.yml"]
+  pull_request:
+    paths: ["supabase/**", ".github/workflows/supabase-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local database and apply all migrations
+        run: supabase db start
+      - name: Lint SQL
+        run: supabase db lint --level error
+      - name: Run database tests (pgTAP)
+        run: supabase test db</code></pre>
+<h3>supabase-deploy.yml</h3>
+<pre><code>name: Supabase Deploy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+permissions:
+  contents: read
+concurrency:
+  group: supabase-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets are configured
+        id: check
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_PROJECT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+      - name: Push migrations
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          supabase db push</code></pre>
+<h3>dependabot.yml</h3>
+<pre><code>version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly</code></pre>
+<h3>Reading a workflow</h3>
+<table>
+  <tr><th>Key</th><th>Meaning</th></tr>
+  <tr><td><code>on:</code></td><td>When to run (push, pull_request, <code>workflow_dispatch</code> = a manual button)</td></tr>
+  <tr><td><code>paths:</code></td><td>Only run if files under these paths changed</td></tr>
+  <tr><td><code>jobs:</code> / <code>runs-on:</code></td><td>Each job gets a fresh machine (<code>macos-latest</code>, <code>ubuntu-latest</code>)</td></tr>
+  <tr><td><code>uses:</code></td><td>A ready-made step from the Marketplace</td></tr>
+  <tr><td><code>run:</code></td><td>A shell command</td></tr>
+  <tr><td><code>${{ secrets.X }}</code></td><td>A secret from repo → Settings → Secrets and variables → Actions</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="supabase-hosted">13. Hosted Supabase project <span class="pill">do when ready</span></h2>
+<ol class="steps">
+  <li><a href="https://supabase.com">supabase.com</a> → Start your project → sign in with GitHub → <strong>New project</strong>. Name <code>fintech</code>, region near your users (e.g. Mumbai or Singapore). Set a strong <strong>database password</strong> and save it.</li>
+  <li><strong>Create the tables</strong>, either way:
+    <ul>
+      <li><em>Via GitHub:</em> add repo secrets <code>SUPABASE_ACCESS_TOKEN</code> (supabase.com → avatar → Access Tokens), <code>SUPABASE_DB_PASSWORD</code> and <code>SUPABASE_PROJECT_ID</code> (the <code>xxxx</code> in <code>https://xxxx.supabase.co</code>), then Actions → Supabase Deploy → Run workflow.</li>
+      <li><em>By hand:</em> Supabase → SQL Editor → paste the migration file → Run.</li>
+      <li><em>From Terminal:</em> <code>supabase login</code> → <code>supabase link --project-ref xxxx</code> → <code>supabase db push</code></li>
+    </ul></li>
+  <li><strong>Authentication</strong>: turn <strong>Confirm email</strong> on, then under Passwords set a minimum of 8 characters with letters and digits.</li>
+  <li><strong>Project Settings → API</strong>: copy the <strong>Project URL</strong> and the <strong>anon / publishable</strong> key into <code>SupabaseConfig.swift</code>.</li>
+</ol>
+<div class="bad"><p><strong>Never</strong> put the <code>service_role</code> / secret key in the app or in git. The anon key is designed to be public, and RLS protects the data.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="daily">14. Everyday feature workflow</h2>
+<ol class="steps">
+  <li>Start from the latest main: <code>git switch main &amp;&amp; git pull</code></li>
+  <li>New branch: <code>git switch -c feature/&lt;name&gt;</code></li>
+  <li>Write code following the <a href="#arch">recipe</a>, then build with ⌘B.</li>
+  <li>Test by hand in the Simulator (⌘R) using <code>docs/TESTING.md</code>.</li>
+  <li>Commit and push: <code>git add -A &amp;&amp; git commit -m "Add X"</code> → <code>git push -u origin feature/&lt;name&gt;</code></li>
+  <li>Open a PR: <code>gh pr create --fill</code> (or use the button on GitHub).</li>
+  <li>Wait for CI ✅, review, then <strong>Merge</strong> on GitHub.</li>
+  <li><code>git switch main &amp;&amp; git pull</code> and repeat.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="trouble">15. Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>Cause</th><th>Fix</th></tr>
+  <tr><td>New files not showing in Xcode or Finder</td><td>They're on another branch or in a worktree</td><td><code>git fetch &amp;&amp; git switch &lt;branch&gt;</code>, then reopen <code>ios/FinTech.xcodeproj</code></td></tr>
+  <tr><td>Xcode shows an empty old project</td><td>The project moved into <code>ios/</code></td><td>Open <code>ios/FinTech.xcodeproj</code></td></tr>
+  <tr><td><code>gh</code>: permission denied on <code>~/.config</code></td><td>Folder owned by root</td><td><code>sudo chown -R "$(whoami)":staff ~/.config</code></td></tr>
+  <tr><td>Push rejected: "refusing to allow an OAuth App to create or update workflow"</td><td>Login lacks the workflow permission</td><td><code>gh auth refresh -h github.com -s workflow</code></td></tr>
+  <tr><td>"Name already exists on this account"</td><td>A repo with that name already exists</td><td>Use <code>git remote add origin …</code> + <code>git push</code> (section 11.3)</td></tr>
+  <tr><td>Package resolution stuck or failing</td><td>Slow network or a bad cache</td><td>File → Packages → Reset Package Caches, then Resolve Package Versions</td></tr>
+  <tr><td>App Store upload rejected (SDK too old)</td><td>Built with Xcode 16</td><td>Use Xcode 26.3, or upload from CI</td></tr>
+  <tr><td>Supabase CI: "port already in use"</td><td>A glitch on GitHub's machine</td><td>Click <strong>Re-run jobs</strong> on the run</td></tr>
+  <tr><td>Gradle or Docker needed?</td><td>No</td><td>The project only needs Xcode. Docker is only for running Supabase locally.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="checklist">16. Full checklist for a new project</h2>
+<ul class="check">
+  <li>Install Homebrew, <code>gh</code> and the Supabase CLI; install Xcode 26.3 if possible</li>
+  <li>Set git name and email</li>
+  <li>Create the Xcode App project (SwiftUI) with git; minimum iOS 17</li>
+  <li>Move it into <code>ios/</code>; create <code>docs/</code>, <code>supabase/</code>, <code>.github/workflows/</code></li>
+  <li>Add <code>.gitignore</code>; untrack <code>xcuserdata</code></li>
+  <li>Create the folders <code>App/</code>, <code>Core/Domain</code>, <code>Core/Services/Mock</code>, <code>Core/Security</code>, <code>Features/…</code></li>
+  <li>Write the protocols, <code>MockBackend</code>, <code>AppContainer</code>, <code>AppState</code> and the screens</li>
+  <li>Add the <code>FinTechTests</code> target; share the scheme</li>
+  <li>Run <code>supabase init</code>; tighten the auth settings; write the migration and pgTAP tests</li>
+  <li>Add the <code>supabase-swift</code> package; add <code>SupabaseConfig.swift</code> + <code>SupabaseBackend.swift</code></li>
+  <li>Add the workflow files + <code>dependabot.yml</code></li>
+  <li>Write <code>README.md</code>, <code>docs/PLAN.md</code>, <code>docs/TESTING.md</code></li>
+  <li>First commit</li>
+  <li>Run <code>gh auth login</code> (fix <code>~/.config</code> if needed) and <code>gh auth refresh -s workflow</code></li>
+  <li>Create the GitHub repo and push; check the Actions tab is green</li>
+  <li>When ready: create the Supabase project, deploy migrations, set auth settings, paste the URL + key</li>
+</ul>
+<p style="color:var(--muted);font-size:14px;margin-top:40px">FinTech project · setup guide · last updated 10 Dec 2026</p>
+</main>
+</div>
+<script>
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var btn = document.createElement('button');
+    btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = pre.querySelector('code').innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done).catch(function () {}); }
+    });
+    pre.appendChild(btn);
+  });
+  var root = document.documentElement;
+  try { var saved = localStorage.getItem('theme'); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var next = dark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>
