@@ -22,6 +22,14 @@ struct VaultlyApp: App {
                         Rectangle().fill(.background).ignoresSafeArea()
                     }
                 }
+                // App lock timer: note when we leave, check the time when we come back.
+                .onChange(of: scenePhase) { _, phase in
+                    switch phase {
+                    case .background: appState.lock.didEnterBackground()
+                    case .active: appState.lock.willEnterForeground()
+                    default: break
+                    }
+                }
         }
     }
 }
@@ -38,7 +46,12 @@ struct RootView: View {
         case .signedOut:
             LoginView(auth: appState.container.auth, showDemoHint: appState.container.mode == .mock)
         case .signedIn:
-            DashboardView(banking: appState.container.banking)
+            // While locked, the dashboard isn't even built: balances never sit behind the lock screen.
+            if appState.isLocked {
+                LockView()
+            } else {
+                DashboardView(banking: appState.container.banking)
+            }
         }
     }
 }
@@ -49,4 +62,8 @@ struct RootView: View {
 
 #Preview("Root – signed in") {
     RootView().environment(AppState.preview())
+}
+
+#Preview("Root – locked") {
+    RootView().environment(AppState.preview(locked: true))
 }

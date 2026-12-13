@@ -25,7 +25,7 @@ cd ios && xcodebuild test -project Vaultly.xcodeproj -scheme Vaultly -destinatio
 ```
 Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "iPhone 17" simulators with different iOS versions.
 
-### What's covered (59 tests in `ios/VaultlyTests/`)
+### What's covered (76 tests in `ios/VaultlyTests/`)
 
 | File | Phase | Checks |
 |---|---|---|
@@ -36,6 +36,7 @@ Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "i
 | `AccountDetailViewModelTests` | 2 | First page = 20 newest; scrolling loads every older page **with no duplicates**; error + "Try again" on first load; an error on an older page keeps the list visible; totals follow the filter; "salary" finds exactly the 3 salaries (Rs 750,000) |
 | `PayeeBackendTests` | 3 | Name masking ("Ayesha Khan" → "A***** K***"); account-number checks; look up / add / delete payees; can't add yourself or the same payee twice; nickname 1–40 characters; payees are private per customer; paying moves money to the other customer; **same key never pays twice**; no overdraft; **per-transfer limit is exactly Rs 500,000**; **daily limit adds up all payments today**; own-account transfers have no limit |
 | `PayeeViewModelTests` | 3 | Payee list + delete; Add payee must verify before saving; changing the number means verify again; friendly "not found" message; Pay screen checks limits and balance as you type; receipt content; **if the reply is lost and you tap Send again, you're charged only once**; a second payment is a new payment |
+| `AppLockTests` | 4.1 | Reopening with a saved session is locked; password sign-in isn't; locks only after 5 minutes away (tested at 30 s, 4 min 59 s, exactly 5 min, 1 h); no lock on a phone without a passcode; the on/off switch is remembered; Face ID unlocks; closing the prompt isn't a failed try; "4 tries left"; **5 failures sign you out**; sign-out clears the lock. Uses a fake Face ID and a fake clock, so no real prompt and no waiting |
 | `TestBanking` | — | Not a test. A helper that wraps the mock and can make chosen calls fail (offline, lost reply) |
 
 ### Reading the results
@@ -190,6 +191,24 @@ Limits for money sent to **other people**: **Rs 500,000 per transfer** and **Rs 
 
 ### 24. Offline
 - [ ] **24.1** With `-mockOffline` on (see 17.2), you can't get past the dashboard. Turn it off again.
+
+## B1c. Phase 4.1 — Face ID app lock (mock, no setup needed)
+
+**Set up Face ID in the Simulator first:** menu bar → **Features → Face ID → Enrolled** (tick it). Without this the simulator has no Face ID and no passcode, so the lock can't work there (see 25.6).
+To answer a Face ID prompt: **Features → Face ID → Matching Face** (unlocks) or **Non-matching Face** (fails).
+
+### 25. App lock
+- [ ] **25.1** Sign in with the demo account → you go straight to the Dashboard (no Face ID: you just typed your password).
+- [ ] **25.2** Scroll down → a **Security** section with **Lock with Face ID** switched on, and a **Lock now** button.
+- [ ] **25.3** Tap **Lock now** → the "Vaultly is locked" screen, and the Face ID prompt opens by itself. Choose **Matching Face** → the Dashboard is back.
+- [ ] **25.4** Lock now → **Non-matching Face** → iOS says "Face Not Recognized" → tap **Not now** → you stay on the lock screen, with no red error, and the prompt does **not** keep reopening. Tap **Unlock with Face ID** → Matching Face → unlocked.
+- [ ] **25.5** Lock now → tap **Sign out** on the lock screen → the Login screen.
+- [ ] **25.6** Turn **Lock with Face ID** off → Lock now disappears. Stop and run the app again, sign in → it's still off. Turn it back on.
+- [ ] **25.7** **Background timer (fast version):** Xcode → Product → Scheme → Edit Scheme → Run → Arguments → add `-appLockTimeout` and `10` (two separate lines). Run, sign in, go to the Home screen (⇧⌘H), wait **15 seconds**, open Vaultly → locked. Do it again but come back after **5 seconds** → not locked. Untick the two arguments afterwards (the real timer is 5 minutes).
+- [ ] **25.8** While locked, open the app switcher (⇧⌘H twice) → no balances visible.
+- [ ] **25.9** With Face ID **not** enrolled (Features → Face ID → untick Enrolled) the Security section says to set up Face ID or a passcode, and the app never locks.
+
+On a **real iPhone** the lock also opens when you reopen the app after it was closed, as long as you were signed in to real Supabase (the mock forgets your session when the app closes).
 
 ## B2. Phase 1 — testing against real Supabase
 

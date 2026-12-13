@@ -99,6 +99,8 @@ struct DashboardView: View {
                     }
                     .disabled(model.accounts.count < 2)
                 }
+
+                AppLockSettingsSection(lock: appState.lock)
             }
             .navigationTitle("Vaultly")
             .navigationDestination(for: Account.self) { account in

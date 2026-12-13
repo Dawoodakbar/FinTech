@@ -7,6 +7,8 @@ struct AppContainer: Sendable {
     let mode: Mode
     let auth: any AuthService
     let banking: any BankingService
+    /// Face ID / Touch ID. Tests and previews pass a fake.
+    var biometrics: any BiometricService = LocalBiometricService()
 
     /// Supabase when SupabaseConfig is filled in, otherwise the mock.
     /// Force the mock with the launch argument `-useMockBackend`
@@ -24,6 +26,6 @@ struct AppContainer: Sendable {
     /// Instant responses — for SwiftUI previews and unit tests.
     static func preview(signedIn: Bool = false) -> AppContainer {
         let backend = MockBackend(latency: .zero, signedInAsDemo: signedIn)
-        return AppContainer(mode: .mock, auth: backend, banking: backend)
+        return AppContainer(mode: .mock, auth: backend, banking: backend, biometrics: PreviewBiometrics())
     }
 }
