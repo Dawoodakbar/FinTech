@@ -1,4 +1,4 @@
-# FinTech — Project Plan
+# Vaultly — Project Plan
 
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
@@ -55,11 +55,11 @@ Testing instructions live in **[TESTING.md](TESTING.md)**.
 ### Repository layout
 
 ```
-FinTech/
-├── ios/                          ← open ios/FinTech.xcodeproj in Xcode
-│   ├── FinTech/                  ← app source code
+FinTech/  (repo folder — name unchanged)
+├── ios/                          ← open ios/Vaultly.xcodeproj in Xcode
+│   ├── Vaultly/                  ← app source code
 │   │   ├── App/                  ← app entry point, global state, dependency container
-│   │   │   ├── FinTechApp.swift      (starts the app, shows Login or Dashboard)
+│   │   │   ├── VaultlyApp.swift      (starts the app, shows Login or Dashboard)
 │   │   │   ├── AppState.swift        (who is signed in)
 │   │   │   └── AppContainer.swift    (chooses Mock or Supabase backend — ONE place)
 │   │   ├── Core/                 ← shared building blocks, no UI
@@ -74,7 +74,7 @@ FinTech/
 │   │       ├── Accounts/             (AccountDetailView, TransactionFilter, TransactionDetailView)
 │   │       ├── Payees/               (PayeesView, AddPayeeView, PayPayeeView)
 │   │       └── Transfer/             (TransferView + ViewModel)
-│   └── FinTechTests/             ← unit tests (run with ⌘U in Xcode)
+│   └── VaultlyTests/             ← unit tests (run with ⌘U in Xcode)
 ├── supabase/
 │   ├── config.jsonc              ← local Supabase settings (created by `supabase init`)
 │   ├── migrations/               ← database changes, as numbered SQL files
@@ -106,7 +106,7 @@ We use **MVVM + Services (protocol-based dependency injection)**. Every new feat
 | **AppContainer** | Picks which implementation to use | The only place that knows Mock vs Supabase | `AppContainer.live` |
 
 **Why this pattern:**
-- **Testable:** ViewModels take a protocol, so tests pass in a fast mock (see `FinTechTests/`).
+- **Testable:** ViewModels take a protocol, so tests pass in a fast mock (see `VaultlyTests/`).
 - **Swappable:** switching Mock → Supabase is a one-line change.
 - **Readable:** every feature looks the same, so you always know where code goes.
 
@@ -117,7 +117,7 @@ We use **MVVM + Services (protocol-based dependency injection)**. Every new feat
 3. **Mock:** implement it in `MockBackend` with fake data.
 4. **ViewModel:** add `Features/Payees/PayeesViewModel` (state + calls the service).
 5. **View:** add `Features/Payees/PayeesView` (UI only).
-6. **Tests:** add `FinTechTests/PayeesViewModelTests.swift`.
+6. **Tests:** add `VaultlyTests/PayeesViewModelTests.swift`.
 7. **Database:** add a new migration in `supabase/migrations/` (table + RLS policies) and a pgTAP test.
 8. **Real backend:** implement it in `SupabaseBackend`.
 
@@ -152,7 +152,7 @@ You do these steps yourself, because they involve your accounts and secrets.
 
 **Step 1: Create the project**
 1. Go to <https://supabase.com> → **Start your project** → sign in with GitHub.
-2. Click **New project**. Name it `fintech` and pick the region closest to your users (e.g. *Mumbai* or *Singapore* for Pakistan).
+2. Click **New project**. Name it `vaultly` and pick the region closest to your users (e.g. *Mumbai* or *Singapore* for Pakistan).
 3. Set a strong **database password** and save it in your password manager.
 4. Wait about 2 minutes for it to finish setting up.
 
@@ -174,7 +174,7 @@ Check it worked: Supabase → **Table Editor** should list `profiles`, `accounts
 
 **Step 4: Connect the app**
 1. Supabase → **Project Settings → API** (or the **Connect** button). Copy the **Project URL** and the **anon / publishable** key.
-2. In Xcode, open `ios/FinTech/Core/Services/Supabase/SupabaseConfig.swift` and paste them:
+2. In Xcode, open `ios/Vaultly/Core/Services/Supabase/SupabaseConfig.swift` and paste them:
    ```swift
    static let url = "https://xxxx.supabase.co"
    static let anonKey = "eyJ...or sb_publishable_..."

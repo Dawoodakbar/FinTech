@@ -1,6 +1,6 @@
 //
-//  FinTechApp.swift
-//  FinTech
+//  VaultlyApp.swift
+//  Vaultly
 //
 //  Created by Dawood Akbar on 10/12/2026.
 //
@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct FinTechApp: App {
+struct VaultlyApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var appState = AppState(container: .live)
 

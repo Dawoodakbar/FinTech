@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 /// Phase 3 rules for payees and limits. These mirror supabase/tests/payees_test.sql —
 /// the mock and the real database must agree, so a rule tested here should also be tested there.
@@ -32,7 +32,7 @@ struct PayeeBackendTests {
 
     // MARK: Account numbers and names
 
-    @Test(arguments: [("Ayesha Khan", "A***** K***"), ("Bilal", "B****"), ("", "FinTech customer"), ("A B", "A* B*")])
+    @Test(arguments: [("Ayesha Khan", "A***** K***"), ("Bilal", "B****"), ("", "Vaultly customer"), ("A B", "A* B*")])
     func namesAreMasked(name: String, masked: String) {
         #expect(MockBackend.maskName(name) == masked)
     }
@@ -109,7 +109,7 @@ struct PayeeBackendTests {
     @Test func payeesArePrivateToEachCustomer() async throws {
         let demo = try await signedIn()
         await demo.backend.signOut()
-        _ = try await demo.backend.signIn(email: "bilal@fintech.test", password: MockBackend.demoPassword)
+        _ = try await demo.backend.signIn(email: "bilal@vaultly.test", password: MockBackend.demoPassword)
         #expect(try await demo.backend.payees().isEmpty)
         await #expect(throws: BankingError.payeeNotFound) {
             let bilalAccount = try #require(try await demo.backend.accounts().first)
@@ -133,7 +133,7 @@ struct PayeeBackendTests {
 
         // Ayesha sees the money arrive.
         await demo.backend.signOut()
-        _ = try await demo.backend.signIn(email: "ayesha@fintech.test", password: MockBackend.demoPassword)
+        _ = try await demo.backend.signIn(email: "ayesha@vaultly.test", password: MockBackend.demoPassword)
         let ayeshaAccount = try #require(try await demo.backend.accounts().first)
         let latest = try #require(try await demo.backend.transactions(accountID: ayeshaAccount.id).first)
         #expect(latest.amount == rupees(2_500))

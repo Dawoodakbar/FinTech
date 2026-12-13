@@ -4,12 +4,12 @@ import Foundation
 /// function (positive amount, different accounts, enough balance, idempotency),
 /// so screens and tests behave like production without a server.
 ///
-/// Demo login:  demo@fintech.test  /  Password123!
+/// Demo login:  demo@vaultly.test  /  Password123!
 /// Other customers you can pay (add them as payees):  1002003004 (Ayesha Khan), 2003004005 (Bilal Ahmed)
 actor MockBackend: AuthService, BankingService {
     struct User { let id: UUID; let fullName: String; let password: String }
 
-    static let demoEmail = "demo@fintech.test"
+    static let demoEmail = "demo@vaultly.test"
     static let demoPassword = "Password123!"
 
     private var users: [String: User]
@@ -41,7 +41,7 @@ actor MockBackend: AuthService, BankingService {
         let demo = User(id: UUID(), fullName: "Demo User", password: Self.demoPassword)
         let ayesha = User(id: UUID(), fullName: "Ayesha Khan", password: Self.demoPassword)
         let bilal = User(id: UUID(), fullName: "Bilal Ahmed", password: Self.demoPassword)
-        users = [Self.demoEmail: demo, "ayesha@fintech.test": ayesha, "bilal@fintech.test": bilal]
+        users = [Self.demoEmail: demo, "ayesha@vaultly.test": ayesha, "bilal@vaultly.test": bilal]
         let checking = MockAccount(id: Self.demoCheckingID, name: "Main Account", type: .checking, currency: "PKR", number: "1000000001")
         let savings = MockAccount(id: Self.demoSavingsID, name: "Savings", type: .savings, currency: "PKR", number: "1000000002")
         let ayeshaAccount = MockAccount(id: UUID(), name: "Main Account", type: .checking, currency: "PKR", number: "1002003004")
@@ -290,7 +290,7 @@ actor MockBackend: AuthService, BankingService {
     /// "Ayesha Khan" → "A***** K***" — enough to recognise, not enough to leak. Same as `mask_name()` in SQL.
     static func maskName(_ name: String) -> String {
         let words = name.split(separator: " ")
-        guard !words.isEmpty else { return "FinTech customer" }
+        guard !words.isEmpty else { return "Vaultly customer" }
         return words.map { $0.prefix(1) + String(repeating: "*", count: max($0.count - 1, 1)) }.joined(separator: " ")
     }
 

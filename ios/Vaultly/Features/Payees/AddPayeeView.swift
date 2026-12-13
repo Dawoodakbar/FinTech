@@ -46,7 +46,7 @@ final class AddPayeeViewModel {
             verifiedNumber = checked
             errorMessage = nil
         } catch BankingError.accountNotFound {
-            errorMessage = "No FinTech account has this number. Check it with the person you're paying."
+            errorMessage = "No Vaultly account has this number. Check it with the person you're paying."
         } catch {
             errorMessage = error.localizedDescription
         }

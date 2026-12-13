@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "1880E1D630CAC429005B0FF3"
-               BuildableName = "FinTech.app"
-               BlueprintName = "FinTech"
-               ReferencedContainer = "container:FinTech.xcodeproj">
+               BuildableName = "Vaultly.app"
+               BlueprintName = "Vaultly"
+               ReferencedContainer = "container:Vaultly.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -34,9 +34,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "1880E1F230CAC500005B0FF3"
-               BuildableName = "FinTechTests.xctest"
-               BlueprintName = "FinTechTests"
-               ReferencedContainer = "container:FinTech.xcodeproj">
+               BuildableName = "VaultlyTests.xctest"
+               BlueprintName = "VaultlyTests"
+               ReferencedContainer = "container:Vaultly.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -56,9 +56,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "1880E1D630CAC429005B0FF3"
-            BuildableName = "FinTech.app"
-            BlueprintName = "FinTech"
-            ReferencedContainer = "container:FinTech.xcodeproj">
+            BuildableName = "Vaultly.app"
+            BlueprintName = "Vaultly"
+            ReferencedContainer = "container:Vaultly.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -73,9 +73,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "1880E1D630CAC429005B0FF3"
-            BuildableName = "FinTech.app"
-            BlueprintName = "FinTech"
-            ReferencedContainer = "container:FinTech.xcodeproj">
+            BuildableName = "Vaultly.app"
+            BlueprintName = "Vaultly"
+            ReferencedContainer = "container:Vaultly.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

@@ -16,24 +16,24 @@
 			containerPortal = 1880E1CF30CAC429005B0FF3 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 1880E1D630CAC429005B0FF3;
-			remoteInfo = FinTech;
+			remoteInfo = Vaultly;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		1880E1D730CAC429005B0FF3 /* FinTech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinTech.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		1880E1F030CAC500005B0FF3 /* FinTechTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FinTechTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1880E1D730CAC429005B0FF3 /* Vaultly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vaultly.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1880E1F030CAC500005B0FF3 /* VaultlyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VaultlyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		1880E1D930CAC429005B0FF3 /* FinTech */ = {
+		1880E1D930CAC429005B0FF3 /* Vaultly */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = FinTech;
+			path = Vaultly;
 			sourceTree = "<group>";
 		};
-		1880E1F130CAC500005B0FF3 /* FinTechTests */ = {
+		1880E1F130CAC500005B0FF3 /* VaultlyTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = FinTechTests;
+			path = VaultlyTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -60,8 +60,8 @@
 		1880E1CE30CAC429005B0FF3 = {
 			isa = PBXGroup;
 			children = (
-				1880E1D930CAC429005B0FF3 /* FinTech */,
-				1880E1F130CAC500005B0FF3 /* FinTechTests */,
+				1880E1D930CAC429005B0FF3 /* Vaultly */,
+				1880E1F130CAC500005B0FF3 /* VaultlyTests */,
 				1880E1D830CAC429005B0FF3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -69,8 +69,8 @@
 		1880E1D830CAC429005B0FF3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				1880E1D730CAC429005B0FF3 /* FinTech.app */,
-				1880E1F030CAC500005B0FF3 /* FinTechTests.xctest */,
+				1880E1D730CAC429005B0FF3 /* Vaultly.app */,
+				1880E1F030CAC500005B0FF3 /* VaultlyTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -78,9 +78,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		1880E1D630CAC429005B0FF3 /* FinTech */ = {
+		1880E1D630CAC429005B0FF3 /* Vaultly */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1880E1E230CAC42E005B0FF3 /* Build configuration list for PBXNativeTarget "FinTech" */;
+			buildConfigurationList = 1880E1E230CAC42E005B0FF3 /* Build configuration list for PBXNativeTarget "Vaultly" */;
 			buildPhases = (
 				1880E1D330CAC429005B0FF3 /* Sources */,
 				1880E1D430CAC429005B0FF3 /* Frameworks */,
@@ -91,19 +91,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				1880E1D930CAC429005B0FF3 /* FinTech */,
+				1880E1D930CAC429005B0FF3 /* Vaultly */,
 			);
-			name = FinTech;
+			name = Vaultly;
 			packageProductDependencies = (
 				1880E20130CAC600005B0FF3 /* Supabase */,
 			);
-			productName = FinTech;
-			productReference = 1880E1D730CAC429005B0FF3 /* FinTech.app */;
+			productName = Vaultly;
+			productReference = 1880E1D730CAC429005B0FF3 /* Vaultly.app */;
 			productType = "com.apple.product-type.application";
 		};
-		1880E1F230CAC500005B0FF3 /* FinTechTests */ = {
+		1880E1F230CAC500005B0FF3 /* VaultlyTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1880E1FA30CAC500005B0FF3 /* Build configuration list for PBXNativeTarget "FinTechTests" */;
+			buildConfigurationList = 1880E1FA30CAC500005B0FF3 /* Build configuration list for PBXNativeTarget "VaultlyTests" */;
 			buildPhases = (
 				1880E1F330CAC500005B0FF3 /* Sources */,
 				1880E1F430CAC500005B0FF3 /* Frameworks */,
@@ -115,13 +115,13 @@
 				1880E1F730CAC500005B0FF3 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				1880E1F130CAC500005B0FF3 /* FinTechTests */,
+				1880E1F130CAC500005B0FF3 /* VaultlyTests */,
 			);
-			name = FinTechTests;
+			name = VaultlyTests;
 			packageProductDependencies = (
 			);
-			productName = FinTechTests;
-			productReference = 1880E1F030CAC500005B0FF3 /* FinTechTests.xctest */;
+			productName = VaultlyTests;
+			productReference = 1880E1F030CAC500005B0FF3 /* VaultlyTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -143,7 +143,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 1880E1D230CAC429005B0FF3 /* Build configuration list for PBXProject "FinTech" */;
+			buildConfigurationList = 1880E1D230CAC429005B0FF3 /* Build configuration list for PBXProject "Vaultly" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -160,8 +160,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				1880E1D630CAC429005B0FF3 /* FinTech */,
-				1880E1F230CAC500005B0FF3 /* FinTechTests */,
+				1880E1D630CAC429005B0FF3 /* Vaultly */,
+				1880E1F230CAC500005B0FF3 /* VaultlyTests */,
 			);
 		};
 /* End PBXProject section */
@@ -203,7 +203,7 @@
 /* Begin PBXTargetDependency section */
 		1880E1F730CAC500005B0FF3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 1880E1D630CAC429005B0FF3 /* FinTech */;
+			target = 1880E1D630CAC429005B0FF3 /* Vaultly */;
 			targetProxy = 1880E1F630CAC500005B0FF3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -350,7 +350,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.FinTech;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.Vaultly;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -378,7 +378,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.FinTech;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.Vaultly;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -396,12 +396,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.FinTechTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.VaultlyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FinTech.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FinTech";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vaultly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Vaultly";
 			};
 			name = Debug;
 		};
@@ -415,19 +415,19 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.FinTechTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iOS.VaultlyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FinTech.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FinTech";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vaultly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Vaultly";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		1880E1D230CAC429005B0FF3 /* Build configuration list for PBXProject "FinTech" */ = {
+		1880E1D230CAC429005B0FF3 /* Build configuration list for PBXProject "Vaultly" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1880E1E030CAC42E005B0FF3 /* Debug */,
@@ -436,7 +436,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		1880E1E230CAC42E005B0FF3 /* Build configuration list for PBXNativeTarget "FinTech" */ = {
+		1880E1E230CAC42E005B0FF3 /* Build configuration list for PBXNativeTarget "Vaultly" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1880E1E330CAC42E005B0FF3 /* Debug */,
@@ -445,7 +445,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		1880E1FA30CAC500005B0FF3 /* Build configuration list for PBXNativeTarget "FinTechTests" */ = {
+		1880E1FA30CAC500005B0FF3 /* Build configuration list for PBXNativeTarget "VaultlyTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1880E1F830CAC500005B0FF3 /* Debug */,

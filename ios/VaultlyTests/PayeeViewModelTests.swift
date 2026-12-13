@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 /// Phase 3 screens: Payees list, Add payee, Pay payee.
 @MainActor
@@ -62,7 +62,7 @@ struct PayeeViewModelTests {
         model.accountNumber = "9999999999"
         await model.verify()
         #expect(model.verifiedName == nil)
-        #expect(model.errorMessage?.contains("No FinTech account") == true)
+        #expect(model.errorMessage?.contains("No Vaultly account") == true)
     }
 
     @Test func savingAnExistingPayeeShowsTheError() async throws {

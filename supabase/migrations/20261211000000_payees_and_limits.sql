@@ -40,7 +40,7 @@ language sql immutable set search_path = '' as $$
         (select string_agg(left(w, 1) || repeat('*', greatest(length(w) - 1, 1)), ' ')
            from regexp_split_to_table(trim(p_name), '\s+') as w
           where w <> ''),
-        'FinTech customer');
+        'Vaultly customer');
 $$;
 
 -- ---------- Limits ----------

@@ -60,7 +60,7 @@ struct TransferReceiptView: View {
     /// Draws the receipt card into an image (always light mode, white background) for sharing.
     private func renderImage() -> Image? {
         let card = VStack(spacing: 12) {
-            Text("FinTech").font(.headline)
+            Text("Vaultly").font(.headline)
             ReceiptCard(receipt: receipt)
         }
         .padding(20)

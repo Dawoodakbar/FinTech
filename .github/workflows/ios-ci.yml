@@ -43,7 +43,7 @@ jobs:
 
       - name: Build and run unit tests
         run: |
-          xcodebuild test -project FinTech.xcodeproj -scheme FinTech \
+          xcodebuild test -project Vaultly.xcodeproj -scheme Vaultly \
             -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO

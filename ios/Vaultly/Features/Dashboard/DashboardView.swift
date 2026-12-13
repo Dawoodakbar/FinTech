@@ -100,7 +100,7 @@ struct DashboardView: View {
                     .disabled(model.accounts.count < 2)
                 }
             }
-            .navigationTitle("FinTech")
+            .navigationTitle("Vaultly")
             .navigationDestination(for: Account.self) { account in
                 AccountDetailView(account: account, banking: model.banking)
             }

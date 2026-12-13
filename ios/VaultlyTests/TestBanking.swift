@@ -1,5 +1,5 @@
 import Foundation
-@testable import FinTech
+@testable import Vaultly
 
 /// Test helper: a real MockBackend plus switches that make chosen calls fail,
 /// so tests can check error screens and "Try again" behaviour.

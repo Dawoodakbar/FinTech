@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 /// These rules mirror supabase/tests/core_banking_test.sql — mock and real backend must agree.
 struct MockBackendTests {
@@ -29,7 +29,7 @@ struct MockBackendTests {
 
     @Test func signUpOpensACheckingAccount() async throws {
         let backend = MockBackend(latency: .zero)
-        let result = try await backend.signUp(fullName: "Test", email: "new@fintech.test", password: "Password123!")
+        let result = try await backend.signUp(fullName: "Test", email: "new@vaultly.test", password: "Password123!")
         guard case .signedIn(let session) = result else {
             Issue.record("Mock sign-up should sign in immediately")
             return
@@ -91,7 +91,7 @@ struct MockBackendTests {
     @Test func cannotReadOtherUsersAccount() async throws {
         let (backend, checking, _) = try await signedInBackend()
         await backend.signOut()
-        _ = try await backend.signUp(fullName: "Eve", email: "eve@fintech.test", password: "Password123!")
+        _ = try await backend.signUp(fullName: "Eve", email: "eve@vaultly.test", password: "Password123!")
         await #expect(throws: BankingError.accountNotFound) {
             try await backend.transactions(accountID: checking.id)
         }

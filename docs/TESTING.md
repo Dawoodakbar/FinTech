@@ -13,7 +13,7 @@ There are three kinds of testing. Do them in this order:
 ## A. Automated iOS unit tests
 
 **In Xcode**
-1. Open `ios/FinTech.xcodeproj`.
+1. Open `ios/Vaultly.xcodeproj`.
 2. At the top of the window, choose an iPhone simulator, e.g. **iPhone 17 (iOS 27)**.
 3. Press **⌘U** (Product → Test). The first run takes a minute while it builds.
 4. Open the **Test navigator** (⌘6, the diamond icon in the left sidebar). Every test has a ✅ or ❌.
@@ -21,11 +21,11 @@ There are three kinds of testing. Do them in this order:
 
 **From Terminal**
 ```bash
-cd ios && xcodebuild test -project FinTech.xcodeproj -scheme FinTech -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' -parallel-testing-enabled NO
+cd ios && xcodebuild test -project Vaultly.xcodeproj -scheme Vaultly -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' -parallel-testing-enabled NO
 ```
 Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "iPhone 17" simulators with different iOS versions.
 
-### What's covered (59 tests in `ios/FinTechTests/`)
+### What's covered (59 tests in `ios/VaultlyTests/`)
 
 | File | Phase | Checks |
 |---|---|---|
@@ -62,9 +62,9 @@ Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "i
 
 ## B. Manual test checklist (Simulator)
 
-Run the app: open `ios/FinTech.xcodeproj` → choose *iPhone 17 (iOS 27)* → press **⌘R**.
+Run the app: open `ios/Vaultly.xcodeproj` → choose *iPhone 17 (iOS 27)* → press **⌘R**.
 
-**Demo login:** `demo@fintech.test` / `Password123!`
+**Demo login:** `demo@vaultly.test` / `Password123!`
 The mock backend resets every time the app restarts.
 
 Tick each one. If something fails, note **steps, expected, actual** and tell me.
@@ -77,7 +77,7 @@ Tick each one. If something fails, note **steps, expected, actual** and tell me.
 
 ### 2. Sign up
 - [ ] **2.1** Tap "Create a new account" → a Full name field appears.
-- [ ] **2.2** Sign up with `demo@fintech.test` → "An account with this email already exists."
+- [ ] **2.2** Sign up with `demo@vaultly.test` → "An account with this email already exists."
 - [ ] **2.3** Sign up with a new email (e.g. `me@test.com`, password `Password123!`) → Dashboard shows **one** "Main Account" with balance 0.
 - [ ] **2.4** With only one account, "Transfer money" is disabled.
 
@@ -165,7 +165,7 @@ Limits for money sent to **other people**: **Rs 500,000 per transfer** and **Rs 
 
 ### 20. Add a payee
 - [ ] **20.1** Tap **+**. "Verify account" stays greyed out until you've typed exactly 10 digits.
-- [ ] **20.2** Type `9999999999` → Verify → "No FinTech account has this number…".
+- [ ] **20.2** Type `9999999999` → Verify → "No Vaultly account has this number…".
 - [ ] **20.3** Type `1000000001` (your own) → Verify → it shows `D*** U***` (your own masked name). Add a nickname → Save → "That's your own account…". (Verifying works on purpose, but saving yourself is blocked.)
 - [ ] **20.4** Type `2003004005` → Verify → a green ✓ `B**** A****` appears and the cursor jumps to Nickname. Type `Bilal` → **Save** → Bilal is in the list.
 - [ ] **20.5** Add `2003004005` again → "You've already saved this account as a payee."

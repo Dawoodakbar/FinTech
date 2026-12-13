@@ -1,13 +1,13 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 @MainActor
 struct ViewModelTests {
     @Test func loginButtonDisabledUntilInputIsValid() {
         let model = LoginViewModel(auth: MockBackend(latency: .zero))
         #expect(!model.canSubmit)
-        model.email = "demo@fintech.test"
+        model.email = "demo@vaultly.test"
         model.password = "short"
         #expect(!model.canSubmit)
         model.password = "Password123!"

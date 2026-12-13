@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 /// Phase 2: search, filters and grouping on the account history screen.
 struct TransactionFilterTests {

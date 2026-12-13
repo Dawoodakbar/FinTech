@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 struct MoneyTests {
     @Test(arguments: [

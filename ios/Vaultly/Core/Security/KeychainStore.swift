@@ -9,7 +9,7 @@ enum KeychainStore {
         case refreshToken = "auth.refreshToken"
     }
 
-    private static let service = Bundle.main.bundleIdentifier ?? "FinTech"
+    private static let service = Bundle.main.bundleIdentifier ?? "Vaultly"
 
     @discardableResult
     static func save(_ value: String, for key: Key) -> Bool {

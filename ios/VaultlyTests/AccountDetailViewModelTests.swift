@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import FinTech
+@testable import Vaultly
 
 /// Phase 2: loading history page by page, error states and totals.
 @MainActor
