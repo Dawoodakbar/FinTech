@@ -53,7 +53,22 @@ struct DashboardView: View {
                 }
 
                 if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Section {
+                        if model.accounts.isEmpty {
+                            ContentUnavailableView {
+                                Label("Couldn't load your accounts", systemImage: "wifi.exclamationmark")
+                            } description: {
+                                Text(error)
+                            } actions: {
+                                Button("Try again") { Task { await model.load() } }
+                                    .buttonStyle(.borderedProminent)
+                            }
+                        } else {
+                            // Keep showing the last good data, with a small warning.
+                            Label("Couldn't refresh: \(error)", systemImage: "exclamationmark.triangle")
+                                .font(.footnote).foregroundStyle(.orange)
+                        }
+                    }
                 }
 
                 Section("Accounts") {

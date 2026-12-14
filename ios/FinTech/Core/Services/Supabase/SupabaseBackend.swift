@@ -110,7 +110,7 @@ final class SupabaseBackend: AuthService, BankingService {
         }
     }
 
-    func transactions(accountID: UUID) async throws -> [Transaction] {
+    func transactions(accountID: UUID, before: Date?, limit: Int) async throws -> [Transaction] {
         do {
             let account: CurrencyRow = try await client.from("accounts")
                 .select("currency")
@@ -119,11 +119,15 @@ final class SupabaseBackend: AuthService, BankingService {
                 .execute().value
             let currency = account.currency
 
-            let rows: [EntryRow] = try await client.from("ledger_entries")
+            var query = client.from("ledger_entries")
                 .select("id,account_id,amount_minor,created_at,transactions(kind,description)")
                 .eq("account_id", value: accountID.uuidString)
+            if let before {
+                query = query.lt("created_at", value: Self.timestamp(before))
+            }
+            let rows: [EntryRow] = try await query
                 .order("created_at", ascending: false)
-                .limit(200)
+                .limit(limit)
                 .execute().value
 
             return rows.map { row in
@@ -157,6 +161,13 @@ final class SupabaseBackend: AuthService, BankingService {
     private struct CurrencyRow: Decodable { let currency: String }
 
     // MARK: - Helpers
+
+    /// Postgres-compatible timestamp with milliseconds, used for paging.
+    private static func timestamp(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
+    }
 
     private static func userSession(from session: Session) -> UserSession {
         let name: String

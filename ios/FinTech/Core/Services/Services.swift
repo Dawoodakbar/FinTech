@@ -21,9 +21,18 @@ protocol AuthService: Sendable {
 
 protocol BankingService: Sendable {
     func accounts() async throws -> [Account]
-    func transactions(accountID: UUID) async throws -> [Transaction]
+    /// One page of history, newest first. Pass the date of the last item you have as `before`
+    /// to get the next (older) page; `nil` gets the newest page.
+    func transactions(accountID: UUID, before: Date?, limit: Int) async throws -> [Transaction]
     /// `idempotencyKey` must be generated once per user action and reused on retries,
     /// so a network retry can never send money twice.
     func transfer(from: UUID, to: UUID, amount: Money, description: String,
                   idempotencyKey: String) async throws -> UUID
+}
+
+extension BankingService {
+    /// Convenience: the newest 200 transactions.
+    func transactions(accountID: UUID) async throws -> [Transaction] {
+        try await transactions(accountID: accountID, before: nil, limit: 200)
+    }
 }
