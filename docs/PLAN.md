@@ -3,10 +3,15 @@
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
 >
-> **Where we are (10 Dec 2026):** Phase 0 done. **Phase 2 (history) done on the mock** (branch `feature/phase-2-history`).
-> **Phase 1 code is written** (branch `feature/phase-1-auth`):
-> the app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
-> until then it keeps using the mock. **Your next step:** [create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes).
+> **Where we are (11 Dec 2026):** Phase 0 is on `main`. Phases 1, 2 and 3 are finished and tested on the mock
+> (59 iOS unit tests + 28 database tests), but they're still on feature branches, not merged yet.
+> The app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
+> until then it keeps using the mock.
+>
+> **Your next steps:**
+> 1. [Merge Phases 1 → 2 → 3 into `main`](#merging-the-phase-branches-in-order) and turn on branch protection.
+> 2. [Create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes) and run the real-backend checklist in TESTING.md.
+> 3. Start [Phase 4](#phase-4--security-hardening) (Face ID app lock first).
 
 ---
 
@@ -67,6 +72,7 @@ FinTech/
 │   │       ├── Auth/                 (LoginView + LoginViewModel)
 │   │       ├── Dashboard/            (DashboardView + DashboardViewModel)
 │   │       ├── Accounts/             (AccountDetailView, TransactionFilter, TransactionDetailView)
+│   │       ├── Payees/               (PayeesView, AddPayeeView, PayPayeeView)
 │   │       └── Transfer/             (TransferView + ViewModel)
 │   └── FinTechTests/             ← unit tests (run with ⌘U in Xcode)
 ├── supabase/
@@ -213,7 +219,7 @@ To switch back to the mock at any time, add the launch argument `-useMockBackend
 - ✅ Email confirmation + strong password policy: in `supabase/config.jsonc`. Set the same on the hosted project in Step 3 above.
 - ✅ Password reset never reveals whether an email is registered
 - ⬜ MFA / TOTP for login and new payees [P4]
-- ⬜ Transfer limits (daily/per-transaction) [P3]
+- ✅ Transfer limits (daily/per-transaction), enforced in `transfer_funds()`
 - ⬜ Audit log table for sensitive actions [P4]
 - ⬜ Rate limiting (Supabase Auth has built-in limits; tune them) [P4]
 
@@ -234,7 +240,7 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] **Account detail**: transaction history
 - [x] **Transfer** between own accounts (with confirmation + idempotency)
 - [x] Supabase schema: profiles, accounts, double-entry ledger, RLS, `transfer_funds()`
-- [x] 18 iOS unit tests + 13 database tests
+- [x] 18 iOS unit tests + 15 database tests
 - [x] CI workflows for iOS and Supabase
 
 ### Phase 1 — Real authentication (code done, waiting on your Supabase project)
@@ -255,20 +261,37 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] Pagination: 20 per page, older pages load as you scroll (`before` date cursor)
 - [x] Transaction detail ("receipt") screen with a copyable reference
 - [x] `-mockOffline` launch argument to test error screens by hand
+- [x] Unit tests: `TransactionFilterTests`, `AccountDetailViewModelTests` (13 tests)
 
-### Phase 3 — Payments
-- [ ] Transfer between own accounts via `transfer_funds()`
-- [ ] **Payees**: save other customers' account numbers
-- [ ] Send money to a payee
-- [ ] Daily and per-transfer limits
-- [ ] Transfer receipt screen (share as image/PDF)
+### Phase 3 — Payments ✅ (code done; branch `feature/phase-3-payees`)
+- [x] Transfer between own accounts via `transfer_funds()`
+- [x] Every account has a 10-digit **account number** (shown + copyable on the account screen)
+- [x] **Payees**: save other customers' account numbers, verify first (shows masked holder name, e.g. "A***** K***"), delete
+- [x] Send money to a payee (`pay_payee()` → `transfer_funds()`), with confirmation
+- [x] Daily (Rs 1,000,000) and per-transfer (Rs 500,000) limits for money sent to others, enforced **in the database** inside `transfer_funds()`, so the app can't skip them; per-customer overrides in `transfer_limits`
+- [x] Transfer receipt screen, shared as an image (PDF later if needed)
+- [x] Unit tests: `PayeeBackendTests`, `PayeeViewModelTests` (28 tests), including limits at the exact edge and "lost reply → no double payment"
+- Migration: `supabase/migrations/20261211000000_payees_and_limits.sql`, tests: `supabase/tests/payees_test.sql`
+- Later (Phase 4): rate-limit `lookup_account` so nobody can scan account numbers
 
 ### Phase 4 — Security hardening
-- [ ] Face ID / Touch ID app lock and transfer confirmation
-- [ ] App PIN as fallback, auto-lock
-- [ ] Two-factor authentication (TOTP) via Supabase MFA
-- [ ] Audit log; device/session list with "sign out everywhere"
-- [ ] Certificate pinning, jailbreak checks
+Done in small steps, each on its own branch and pull request. The first three need no Supabase, so they can start right away.
+
+| Step | Branch | What you get | How it's tested |
+|---|---|---|---|
+| **4.1 App lock** | `feature/phase-4-app-lock` | Face ID / Touch ID when the app opens; locks again after 5 minutes in the background; balances stay hidden until unlocked. Uses Apple's `LocalAuthentication`, behind a `BiometricService` protocol so tests use a fake | Unit tests for the lock timer and "unlock failed". In the Simulator: Features → Face ID → Enrolled, then Matching / Non-matching Face |
+| **4.2 App PIN** | `feature/phase-4-pin` | 6-digit PIN as a fallback when Face ID isn't available or fails. Stored only as a salted hash in the Keychain; 5 wrong tries → sign out | Unit tests for hashing, wrong tries, lock-out |
+| **4.3 Confirm payments** | `feature/phase-4-confirm` | Face ID / PIN is asked again before sending money to another person and before adding a payee | View model tests: no unlock → no payment |
+| **4.4 Two-factor login (TOTP)** | `feature/phase-4-mfa` | Turn on 2FA with an authenticator app (QR code), enter a 6-digit code at login. Uses Supabase MFA. Paying others needs the stronger login level (`aal2`) **in the database** | Needs your Supabase project. pgTAP test: payment without `aal2` is refused |
+| **4.5 Audit log + sessions** | `feature/phase-4-audit` | `audit_log` table written by the database for sign-in, payee added/removed, payments, 2FA changes. "Security activity" screen. "Sign out everywhere" | pgTAP: clients can't edit or delete the log; iOS tests for the screen |
+| **4.6 Hardening** | `feature/phase-4-hardening` | Limit `lookup_account` to e.g. 10 lookups per hour (stops number scanning); certificate pinning for Supabase; basic jailbreak check; no sensitive data in logs | pgTAP for the rate limit; manual checklist |
+
+- [ ] 4.1 Face ID / Touch ID app lock + auto-lock after 5 minutes
+- [ ] 4.2 App PIN as fallback
+- [ ] 4.3 Face ID / PIN to confirm payments and new payees
+- [ ] 4.4 Two-factor authentication (TOTP) via Supabase MFA
+- [ ] 4.5 Audit log; device/session list with "sign out everywhere"
+- [ ] 4.6 Rate-limit `lookup_account`, certificate pinning, jailbreak checks
 
 ### Phase 5 — Nice-to-have
 - [ ] Spending insights (charts by category)
@@ -314,6 +337,34 @@ git push -u origin feature/login   # then open a Pull Request on GitHub
 git switch main && git pull        # get the latest main
 ```
 
+### Merging the phase branches (in order)
+
+The phase branches are **stacked**: Phase 2 was built on top of Phase 1, and Phase 3 on top of Phase 2. So merge them **in order**, one at a time, and use a normal **merge commit** (not "Squash" or "Rebase"), so the next branch still lines up.
+
+1. **Dependabot first (optional):** GitHub → **Pull requests** → the three "Bump …" PRs. If CI is green, merge each one.
+2. **Phase 1:** GitHub → **Pull requests → New pull request** → base: `main`, compare: `feature/phase-1-auth` → **Create pull request**. Wait for the checks (iOS CI, Supabase CI) to turn green ✅ → **Merge pull request** → **Create a merge commit**.
+3. **Phase 2:** new pull request, base `main`, compare `feature/phase-2-history`. Now it only shows the Phase 2 changes. Wait for green → merge.
+4. **Phase 3:** the same with `feature/phase-3-payees`.
+5. **Update your Mac:**
+   ```bash
+   git switch main && git pull
+   ```
+6. **Delete the merged branches** on GitHub (button on each merged PR). They're kept in history.
+
+If a check is red ❌: click **Details** next to it, read the red lines and send them to me. Don't merge until it's green.
+
+### Branch protection (do this once, after step 2)
+
+GitHub → repo → **Settings → Branches → Add branch ruleset** (or "Add rule"):
+- Target: `main`
+- ✅ **Require a pull request before merging**
+- ✅ **Require status checks to pass** → add **iOS CI** and **Supabase CI** (they appear in the list once they've run at least once)
+- ✅ **Block force pushes**
+
+Save. From now on nothing gets into `main` without a green pull request.
+
+**Optional — let me open pull requests for you:** run `gh auth login` once in Terminal (choose GitHub.com → HTTPS → log in with a browser). Then I can create the PRs and read CI results; you still click **Merge**.
+
 ## 10. Workflows (CI/CD)
 
 Workflows are YAML files in `.github/workflows/`. GitHub runs them automatically on its own computers when you push. You'll see the results in the repo's **Actions** tab and on each Pull Request.
@@ -350,19 +401,13 @@ jobs:
 
 ## 11. Your Mac and Xcode versions
 
-**Your Mac:** Intel, macOS Sequoia 15.7, Xcode 16.4.
+**Your Mac (checked 11 Dec 2026):** Apple Silicon (arm64), **macOS 27.2**, **Xcode 27.2**, iOS 27 simulators (iOS 18 and 26 simulators are installed too).
 
-| Xcode | Runs on your Mac? | Can upload to App Store? |
-|---|---|---|
-| 16.4 (installed) | ✅ | ❌ No. Since 28 Apr 2026 Apple requires Xcode 26+ |
-| **26.0 – 26.3** | ✅ Yes (needs macOS 15.6+) | ✅ Yes, until Apple requires the iOS 27 SDK (expected ~Apr 2027) |
-| 27 | ❌ Needs macOS Tahoe 26.6+ | ✅ |
-
-**Our approach:**
-1. **Install Xcode 26.3** from <https://developer.apple.com/download/all/> (search "Xcode 26.3", download the `.xip`, double-click it, then move it to Applications). You can keep 16.4 alongside it.
-2. **Keep the code compatible.** We target iOS 17 and wrap any newer API in `if #available`, so the app builds on Xcode 16.4, 26 and 27.
-3. **CI uses the newest Xcode.** GitHub's macOS machines always have the latest version, so we catch problems early.
-4. **Release from CI.** In Phase 6, TestFlight/App Store uploads happen on GitHub's machines, so your Mac's Xcode version no longer blocks releases.
+- Xcode 27.2 can upload to the App Store, so your Mac is no longer a blocker for releases.
+- We still target **iOS 17** as the minimum and wrap newer APIs in `if #available`, so the app runs on older iPhones too.
+- To test on an older iOS, pick e.g. *iPhone 16 (iOS 18.x)* at the top of Xcode and press ⌘U.
+- **CI uses the newest stable Xcode** on GitHub's machines, so problems with new versions show up early.
+- In Phase 6, TestFlight uploads still run from CI, so releases don't depend on one Mac.
 
 ## 12. Glossary
 

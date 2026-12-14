@@ -22,8 +22,8 @@ struct AppContainer: Sendable {
     }()
 
     /// Instant responses — for SwiftUI previews and unit tests.
-    static func preview() -> AppContainer {
-        let backend = MockBackend(latency: .zero)
+    static func preview(signedIn: Bool = false) -> AppContainer {
+        let backend = MockBackend(latency: .zero, signedInAsDemo: signedIn)
         return AppContainer(mode: .mock, auth: backend, banking: backend)
     }
 }

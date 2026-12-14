@@ -14,27 +14,55 @@ There are three kinds of testing. Do them in this order:
 
 **In Xcode**
 1. Open `ios/FinTech.xcodeproj`.
-2. Choose an iPhone simulator at the top (e.g. *iPhone 16*).
-3. Press **⌘U** (Product → Test).
-4. Open the **Test navigator** (⌘6) to see every test with a ✅ or ❌.
+2. At the top of the window, choose an iPhone simulator, e.g. **iPhone 17 (iOS 27)**.
+3. Press **⌘U** (Product → Test). The first run takes a minute while it builds.
+4. Open the **Test navigator** (⌘6, the diamond icon in the left sidebar). Every test has a ✅ or ❌.
+5. To run **one** test or one file: hover over it in the Test navigator (or click the diamond next to `@Test` in the code) and press the ▶ button.
 
 **From Terminal**
 ```bash
-cd ios && xcodebuild test -project FinTech.xcodeproj -scheme FinTech -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+cd ios && xcodebuild test -project FinTech.xcodeproj -scheme FinTech -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' -parallel-testing-enabled NO
 ```
-Expected: `** TEST SUCCEEDED **`.
+Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "iPhone 17" simulators with different iOS versions.
 
-**What's covered (18 tests in `ios/FinTechTests/`):**
+### What's covered (59 tests in `ios/FinTechTests/`)
 
-| File | Checks |
-|---|---|
-| `MoneyTests` | Parsing "25.50" → 2550 paisa; rejects "abc", "-5", "1.234"; adding money; currency formatting |
-| `MockBackendTests` | Wrong password rejected; data needs login; sign-up opens an account; transfers move money; **same idempotency key never charges twice**; can't overdraw; can't send 0 or to the same account; can't see another user's account |
-| `ViewModelTests` | Login button disabled until input is valid; wrong-password error shown; password cleared after login; transfer form validation; successful transfer |
+| File | Phase | Checks |
+|---|---|---|
+| `MoneyTests` | 0 | Parsing "25.50" → 2550 paisa; rejects "abc", "-5", "1.234"; adding money; currency formatting |
+| `MockBackendTests` | 0–1 | Wrong password rejected; data needs login; sign-up opens an account; transfers move money; **same idempotency key never charges twice**; can't overdraw; can't send 0 or to the same account; can't see another user's account |
+| `ViewModelTests` | 0–1 | Login button disabled until input is valid; wrong-password error shown; password cleared after login; transfer form validation; successful transfer |
+| `TransactionFilterTests` | 2 | Money in/out; last 7/30/90 days (just inside and just outside each limit); search by text (any case) and by amount ("8450", "8,450"); all filters together; grouping by day, newest first |
+| `AccountDetailViewModelTests` | 2 | First page = 20 newest; scrolling loads every older page **with no duplicates**; error + "Try again" on first load; an error on an older page keeps the list visible; totals follow the filter; "salary" finds exactly the 3 salaries (Rs 750,000) |
+| `PayeeBackendTests` | 3 | Name masking ("Ayesha Khan" → "A***** K***"); account-number checks; look up / add / delete payees; can't add yourself or the same payee twice; nickname 1–40 characters; payees are private per customer; paying moves money to the other customer; **same key never pays twice**; no overdraft; **per-transfer limit is exactly Rs 500,000**; **daily limit adds up all payments today**; own-account transfers have no limit |
+| `PayeeViewModelTests` | 3 | Payee list + delete; Add payee must verify before saving; changing the number means verify again; friendly "not found" message; Pay screen checks limits and balance as you type; receipt content; **if the reply is lost and you tap Send again, you're charged only once**; a second payment is a new payment |
+| `TestBanking` | — | Not a test. A helper that wraps the mock and can make chosen calls fail (offline, lost reply) |
+
+### Reading the results
+
+**All ✅:** the logic works. Next, do the manual checklist in section B, because unit tests don't look at the screens.
+
+**A ❌ appears:**
+1. Click the failed test. Xcode jumps to the red line and shows what it expected and what it got, e.g. `Expectation failed: (model.transactions.count → 19) == 20`.
+2. Decide which one is wrong:
+   - **The app is wrong** (the test describes the correct rule): fix the app code, not the test.
+   - **The rule changed on purpose** (e.g. you raised the daily limit): update the test **and** the matching rule in the database (`supabase/migrations/`) and its pgTAP test, so all three agree.
+3. Press ⌘U again until everything is ✅. Never commit with a ❌, because CI will block the merge.
+4. If you can't tell why it fails, copy the red message and send it to me.
+
+**"Failed to create a bundle instance" / "encountered an error" with 0 tests run:** this is a simulator problem, not your code. Run Product → Clean Build Folder (⇧⌘K) and test again, or use `-parallel-testing-enabled NO` from Terminal.
+
+### Make the tests better
+
+- **Every bug gets a test.** When you find a bug in section B, first write a test that fails because of it, then fix the bug. It can never come back unnoticed.
+- **Test the edges.** For limits and amounts, test the exact limit, one paisa over, zero and negative. `perTransferLimitIsExactlyRs500000` is an example.
+- **Test failures, not only success.** Use `TestBanking.setFailures(...)` to make calls fail and check that the screen shows an error and that "Try again" works.
+- **Mock = database.** Each rule in `PayeeBackendTests` / `MockBackendTests` should have a matching check in `supabase/tests/`. When you add one, add the other.
+- **Code coverage:** Product → Scheme → Edit Scheme → Test → Options → tick **Code Coverage**. Run ⌘U, then open the Report navigator (⌘9) → latest Test → **Coverage**. Look for ViewModels below about 80% and add tests for the lines that never ran.
 
 ## B. Manual test checklist (Simulator)
 
-Run the app: open `ios/FinTech.xcodeproj` → choose *iPhone 16* → press **⌘R**.
+Run the app: open `ios/FinTech.xcodeproj` → choose *iPhone 17 (iOS 27)* → press **⌘R**.
 
 **Demo login:** `demo@fintech.test` / `Password123!`
 The mock backend resets every time the app restarts.
@@ -115,6 +143,54 @@ Run the app (⌘R), log in with the demo account, tap **Main Account**. The mock
   - Dashboard → "Couldn't load your accounts" with a **Try again** button.
 - [ ] **17.3** Untick `-mockOffline` (keep it in the list for later) and run again to get back to normal.
 
+## B1b. Phase 3 — paying other people (mock, no setup needed)
+
+The mock has two other customers you can pay:
+
+| Name | Account number |
+|---|---|
+| Ayesha Khan | `1002003004` (already saved as "Ayesha (sister)") |
+| Bilal Ahmed | `2003004005` |
+
+Your own demo accounts are `1000000001` (Main) and `1000000002` (Savings).
+Limits for money sent to **other people**: **Rs 500,000 per transfer** and **Rs 1,000,000 per day**. Moving money between your own accounts has no limit.
+
+### 18. Account numbers
+- [ ] **18.1** Dashboard rows show "Checking · •••• 0001" and "Savings · •••• 0002".
+- [ ] **18.2** Open Main Account. The top shows **Account number 1000000001**. Tap the copy icon → it turns into a ✓.
+
+### 19. Payees list
+- [ ] **19.1** Dashboard → **Send money → Pay someone** → "Ayesha (sister)" with `A***** K*** · •••• 3004`.
+- [ ] **19.2** Swipe the row left → **Delete** → a confirmation appears → **Delete payee** → the list shows "No payees yet" with an **Add payee** button.
+
+### 20. Add a payee
+- [ ] **20.1** Tap **+**. "Verify account" stays greyed out until you've typed exactly 10 digits.
+- [ ] **20.2** Type `9999999999` → Verify → "No FinTech account has this number…".
+- [ ] **20.3** Type `1000000001` (your own) → Verify → it shows `D*** U***` (your own masked name). Add a nickname → Save → "That's your own account…". (Verifying works on purpose, but saving yourself is blocked.)
+- [ ] **20.4** Type `2003004005` → Verify → a green ✓ `B**** A****` appears and the cursor jumps to Nickname. Type `Bilal` → **Save** → Bilal is in the list.
+- [ ] **20.5** Add `2003004005` again → "You've already saved this account as a payee."
+- [ ] **20.6** Verify a number, then change one digit → the green name disappears and you must verify again.
+
+### 21. Send money to a payee
+- [ ] **21.1** Tap **Bilal**. "From" defaults to Main Account. The footer shows "Up to Rs 500,000 per transfer. Rs 1,000,000 of your Rs 1,000,000 daily limit left today."
+- [ ] **21.2** Type `600000` → a red "Max per transfer is Rs 500,000" and Review is greyed out.
+- [ ] **21.3** Type an amount bigger than Main Account's balance (shown in the From picker) but under 500,000, e.g. `499000` → "Not enough balance. Available: …".
+- [ ] **21.4** Back to Main Account. Type `5000` with the note `Dinner` → **Review payment** → "Send Rs 5,000 to Bilal?" → **Send now**.
+- [ ] **21.5** The receipt sheet shows a green ✓, the amount, To (Bilal + masked name/number), From, Note, Date and Reference.
+- [ ] **21.6** Tap **Share receipt** → the share sheet shows a picture of the receipt. Save it to Photos (or AirDrop) and check that it looks right.
+- [ ] **21.7** Tap **Done** → you're back on the payee list. Go back to the Dashboard → Main Account is Rs 5,000 lower. Its history shows "Dinner → Bilal Ahmed".
+
+### 22. Daily limit
+- [ ] **22.1** Open Bilal, set **From: Savings** (it has a Rs 1.5m "Plot sale" deposit), and pay `500000`. Then pay `400000` the same way. Open Bilal again → the footer says **Rs 95,000** left today (1,000,000 − 5,000 − 500,000 − 400,000).
+- [ ] **22.2** Type `100000` → "You can send Rs 95,000 more today."
+- [ ] **22.3** Transfers **between your own accounts** still work for any amount you have (Dashboard → Between my accounts).
+
+### 23. Own-account transfer receipt
+- [ ] **23.1** Dashboard → **Between my accounts** → Main → Savings, `1000` → Review → Send → the receipt screen appears (To: Savings, "Your account · •••• 0002"). **Done** closes it, and the balances are updated.
+
+### 24. Offline
+- [ ] **24.1** With `-mockOffline` on (see 17.2), you can't get past the dashboard. Turn it off again.
+
 ## B2. Phase 1 — testing against real Supabase
 
 First finish the setup in [PLAN.md section 4](PLAN.md#setting-up-the-hosted-project-phase-1-10-minutes) (project, tables, auth settings, URL + key). Use a **real email inbox** you can open.
@@ -163,7 +239,7 @@ select tx.id, main.id, 5000000 from tx, main;
 
 ## C. Database tests (Supabase)
 
-`supabase/tests/core_banking_test.sql` has 13 checks:
+`supabase/tests/core_banking_test.sql` has 15 checks and `supabase/tests/payees_test.sql` has 13 (payees, limits, name masking). Core banking checks:
 
 - sign-up creates a profile and an account
 - RLS: a user sees only their own accounts and balances
@@ -174,7 +250,7 @@ select tx.id, main.id, 5000000 from tx, main;
 
 These run automatically on GitHub (**Supabase CI** workflow) whenever `supabase/` changes.
 
-To run them on your Mac you need Docker Desktop, then:
+To run them on your Mac you need Docker Desktop (running) and the Supabase CLI (`brew install supabase/tap/supabase`), then, from the project folder:
 ```bash
 supabase start      # first time downloads images (~2 GB)
 supabase test db
@@ -188,5 +264,5 @@ Test: 5.4
 Steps: Transfer 99999999 from Main to Savings, tap Send
 Expected: "Not enough balance" error
 Actual: app froze / no message
-Simulator: iPhone 16, iOS 18.x
+Simulator: iPhone 17, iOS 27.0
 ```

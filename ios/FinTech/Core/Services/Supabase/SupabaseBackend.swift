@@ -63,6 +63,7 @@ final class SupabaseBackend: AuthService, BankingService {
         let name: String
         let type: String
         let currency: String
+        let account_number: String
     }
 
     private struct BalanceRow: Decodable {
@@ -91,7 +92,7 @@ final class SupabaseBackend: AuthService, BankingService {
         do {
             // RLS makes these return only the signed-in user's rows.
             async let accountRows: [AccountRow] = client.from("accounts")
-                .select("id,name,type,currency")
+                .select("id,name,type,currency,account_number")
                 .order("created_at")
                 .execute().value
             async let balanceRows: [BalanceRow] = client.from("account_balances")
@@ -103,7 +104,8 @@ final class SupabaseBackend: AuthService, BankingService {
                 Account(id: row.id,
                         name: row.name,
                         type: AccountType(rawValue: row.type) ?? .checking,
-                        balance: Money(minorUnits: balances[row.id] ?? 0, currency: row.currency))
+                        balance: Money(minorUnits: balances[row.id] ?? 0, currency: row.currency),
+                        number: row.account_number)
             }
         } catch {
             throw Self.map(error)
@@ -160,6 +162,112 @@ final class SupabaseBackend: AuthService, BankingService {
 
     private struct CurrencyRow: Decodable { let currency: String }
 
+    // MARK: - Payees (Phase 3 — see migrations/20261211000000_payees_and_limits.sql)
+
+    private struct PayeeRow: Decodable {
+        let id: UUID
+        let nickname: String
+        let account_number: String
+        let holder_name: String
+
+        var payee: Payee {
+            Payee(id: id, nickname: nickname, accountNumber: account_number, holderName: holder_name)
+        }
+    }
+
+    private struct LookupRow: Decodable { let holder_name: String }
+
+    private struct LimitsRow: Decodable {
+        let per_transfer_minor: Int64
+        let daily_minor: Int64
+        let used_today_minor: Int64
+    }
+
+    private struct PayParams: Encodable {
+        let p_payee_id: UUID
+        let p_from_account: UUID
+        let p_amount_minor: Int64
+        let p_idempotency_key: String
+        let p_description: String
+    }
+
+    func payees() async throws -> [Payee] {
+        do {
+            let rows: [PayeeRow] = try await client.from("payees")
+                .select("id,nickname,account_number,holder_name")
+                .order("created_at")
+                .execute().value
+            return rows.map(\.payee)
+        } catch {
+            throw Self.map(error)
+        }
+    }
+
+    func lookupAccount(number: String) async throws -> String {
+        let digits = AccountNumber.normalize(number)
+        guard AccountNumber.isValid(digits) else { throw BankingError.invalidAccountNumber }
+        do {
+            let rows: [LookupRow] = try await client
+                .rpc("lookup_account", params: ["p_account_number": digits])
+                .execute().value
+            guard let row = rows.first else { throw BankingError.accountNotFound }
+            return row.holder_name
+        } catch let error as BankingError {
+            throw error
+        } catch {
+            throw Self.map(error)
+        }
+    }
+
+    func addPayee(nickname: String, accountNumber: String) async throws -> Payee {
+        let digits = AccountNumber.normalize(accountNumber)
+        guard AccountNumber.isValid(digits) else { throw BankingError.invalidAccountNumber }
+        do {
+            let row: PayeeRow = try await client
+                .rpc("add_payee", params: ["p_nickname": nickname, "p_account_number": digits])
+                .execute().value
+            return row.payee
+        } catch {
+            throw Self.map(error)
+        }
+    }
+
+    func deletePayee(id: UUID) async throws {
+        do {
+            try await client.from("payees").delete().eq("id", value: id.uuidString).execute()
+        } catch {
+            throw Self.map(error)
+        }
+    }
+
+    func transferLimits() async throws -> TransferLimits {
+        do {
+            let rows: [LimitsRow] = try await client.rpc("get_transfer_limits").execute().value
+            guard let row = rows.first else { throw BankingError.server("Limits unavailable.") }
+            let currency = "PKR"   // all accounts are PKR for now
+            return TransferLimits(perTransfer: Money(minorUnits: row.per_transfer_minor, currency: currency),
+                                  daily: Money(minorUnits: row.daily_minor, currency: currency),
+                                  usedToday: Money(minorUnits: row.used_today_minor, currency: currency))
+        } catch let error as BankingError {
+            throw error
+        } catch {
+            throw Self.map(error)
+        }
+    }
+
+    func pay(payeeID: UUID, from: UUID, amount: Money, description: String,
+             idempotencyKey: String) async throws -> UUID {
+        do {
+            let params = PayParams(p_payee_id: payeeID, p_from_account: from,
+                                   p_amount_minor: amount.minorUnits,
+                                   p_idempotency_key: idempotencyKey,
+                                   p_description: description)
+            return try await client.rpc("pay_payee", params: params).execute().value
+        } catch {
+            throw Self.map(error)
+        }
+    }
+
     // MARK: - Helpers
 
     /// Postgres-compatible timestamp with milliseconds, used for paging.
@@ -199,6 +307,12 @@ final class SupabaseBackend: AuthService, BankingService {
             // Messages come from the RAISE EXCEPTION lines in transfer_funds().
             let message = dbError.message.lowercased()
             if message.contains("insufficient funds") { return .insufficientFunds }
+            if message.contains("over per-transfer limit") { return .overPerTransferLimit }
+            if message.contains("over daily limit") { return .overDailyLimit }
+            if message.contains("invalid account number") { return .invalidAccountNumber }
+            if message.contains("your own account") { return .cannotAddOwnAccount }
+            if message.contains("payee already added") { return .payeeAlreadyAdded }
+            if message.contains("payee not found") { return .payeeNotFound }
             if message.contains("same account") { return .sameAccount }
             if message.contains("amount must be positive") { return .invalidAmount }
             if message.contains("not authenticated") || dbError.code == "PGRST301" { return .notAuthenticated }

@@ -142,8 +142,14 @@ struct LoginView: View {
     }
 }
 
-#Preview {
+#Preview("Login") {
     let container = AppContainer.preview()
     LoginView(auth: container.auth, showDemoHint: true)
+        .environment(AppState(container: container))
+}
+
+#Preview("Login – Supabase mode (no demo hint)") {
+    let container = AppContainer.preview()
+    LoginView(auth: container.auth, showDemoHint: false)
         .environment(AppState(container: container))
 }

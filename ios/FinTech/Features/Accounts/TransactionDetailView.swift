@@ -51,3 +51,15 @@ struct TransactionDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+#Preview("Money in") {
+    NavigationStack {
+        TransactionDetailView(transaction: PreviewData.moneyIn, accountName: "Main Account")
+    }
+}
+
+#Preview("Money out") {
+    NavigationStack {
+        TransactionDetailView(transaction: PreviewData.moneyOut, accountName: "Main Account")
+    }
+}
