@@ -2,18 +2,28 @@ import Foundation
 
 /// Dependency container: the single place that decides which backend the app uses.
 struct AppContainer: Sendable {
+    enum Mode: String, Sendable { case mock, supabase }
+
+    let mode: Mode
     let auth: any AuthService
     let banking: any BankingService
 
-    /// Phase 0: mock backend. Phase 1: replace with `SupabaseBackend`.
+    /// Supabase when SupabaseConfig is filled in, otherwise the mock.
+    /// Force the mock with the launch argument `-useMockBackend`
+    /// (Xcode: Product → Scheme → Edit Scheme → Run → Arguments).
     static let live: AppContainer = {
+        let forceMock = ProcessInfo.processInfo.arguments.contains("-useMockBackend")
+        if SupabaseConfig.isConfigured, !forceMock, let url = URL(string: SupabaseConfig.url) {
+            let backend = SupabaseBackend(url: url, anonKey: SupabaseConfig.anonKey)
+            return AppContainer(mode: .supabase, auth: backend, banking: backend)
+        }
         let backend = MockBackend()
-        return AppContainer(auth: backend, banking: backend)
+        return AppContainer(mode: .mock, auth: backend, banking: backend)
     }()
 
     /// Instant responses — for SwiftUI previews and unit tests.
     static func preview() -> AppContainer {
         let backend = MockBackend(latency: .zero)
-        return AppContainer(auth: backend, banking: backend)
+        return AppContainer(mode: .mock, auth: backend, banking: backend)
     }
 }

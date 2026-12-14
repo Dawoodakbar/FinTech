@@ -5,21 +5,37 @@ import Observation
 @MainActor
 @Observable
 final class AppState {
-    private(set) var session: UserSession?
+    enum Phase: Equatable { case launching, signedOut, signedIn(UserSession) }
+
+    private(set) var phase: Phase = .launching
     let container: AppContainer
+
+    var session: UserSession? {
+        if case .signedIn(let session) = phase { return session }
+        return nil
+    }
 
     init(container: AppContainer) {
         self.container = container
     }
 
+    /// At launch: reuse the saved session (the SDK keeps it in the Keychain) so the
+    /// user doesn't have to log in every time.
+    func restoreSession() async {
+        guard phase == .launching else { return }
+        if let session = await container.auth.restoreSession() {
+            phase = .signedIn(session)
+        } else {
+            phase = .signedOut
+        }
+    }
+
     func didSignIn(_ session: UserSession) {
-        KeychainStore.save(session.accessToken, for: .accessToken)
-        self.session = session
+        phase = .signedIn(session)
     }
 
     func signOut() async {
         await container.auth.signOut()
-        KeychainStore.delete(.accessToken)
-        session = nil
+        phase = .signedOut
     }
 }

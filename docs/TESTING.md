@@ -81,6 +81,52 @@ Tick each one. If something fails, note **steps, expected, actual** and tell me.
 - [ ] **7.2** Rotate to landscape (⌘→) → layout still usable.
 - [ ] **7.3** Larger text (Settings → Accessibility → Larger Text) → no text cut off.
 
+## B2. Phase 1 — testing against real Supabase
+
+First finish the setup in [PLAN.md section 4](PLAN.md#setting-up-the-hosted-project-phase-1-10-minutes) (project, tables, auth settings, URL + key). Use a **real email inbox** you can open.
+
+### 8. Sign up and email confirmation
+- [ ] **8.1** The login screen does **not** show the "Mock mode — demo" hint, so you're on Supabase.
+- [ ] **8.2** "Create a new account" → name, your email, password `abc12345` → Create → a blue message says a confirmation link was sent, and the form switches to Sign in.
+- [ ] **8.3** Try to sign in **before** confirming → "Please confirm your email first…"
+- [ ] **8.4** Open the email, tap **Confirm your mail**. (The page it opens may not load; that's fine.)
+- [ ] **8.5** Sign in now → the Dashboard shows "Hello, <your name>" and one **Main Account** at 0.
+- [ ] **8.6** Supabase → Table Editor → `profiles` and `accounts` each have a row for you (created by the sign-up trigger).
+
+### 9. Wrong inputs
+- [ ] **9.1** Wrong password → "Email or password is incorrect."
+- [ ] **9.2** Sign up again with the same email → you get either "An account with this email already exists" or another "check your inbox" message. Supabase may hide whether an email exists; both are correct.
+- [ ] **9.3** Sign up with password `abcdefgh` (letters only) → a weak-password error.
+- [ ] **9.4** Turn on Airplane mode on your Mac (or switch Wi-Fi off) → Sign in → "Can't reach the server…"
+
+### 10. Staying signed in
+- [ ] **10.1** Sign in, stop the app in Xcode (⌘.) and run again (⌘R) → after a short "Loading…" you land **directly on the Dashboard**.
+- [ ] **10.2** Tap **Sign out**, stop and run again → you land on the **Login** screen.
+
+### 11. Forgot password
+- [ ] **11.1** Empty email → "Forgot password?" → "Enter your email above first."
+- [ ] **11.2** Your email → "Forgot password?" → blue "If an account exists… a reset link is on its way." → the email arrives.
+- [ ] **11.3** An email that isn't registered → **the same** message. We never reveal which emails exist.
+
+### 12. Real money flow (optional, needs test money)
+New accounts start at 0 with only one account. To try transfers, give yourself a savings account and test money. In Supabase → **SQL Editor**, run this (replace the email):
+
+```sql
+-- TEST DATA ONLY: adds a Savings account and a 50,000.00 opening deposit for one user.
+with u as (select id from auth.users where email = 'you@example.com'),
+     sav as (insert into public.accounts (owner_id, name, type) select id, 'Savings', 'savings' from u returning id),
+     main as (select a.id from public.accounts a join u on a.owner_id = u.id where a.type = 'checking' limit 1),
+     tx as (insert into public.transactions (idempotency_key, kind, description)
+            values ('test-deposit-' || gen_random_uuid(), 'deposit', 'Test deposit') returning id)
+insert into public.ledger_entries (transaction_id, account_id, amount_minor)
+select tx.id, main.id, 5000000 from tx, main;
+```
+
+- [ ] **12.1** Pull to refresh on the Dashboard → Main Account shows 50,000.00 and Savings shows 0.
+- [ ] **12.2** Transfer 1,000 Main → Savings → balances update, and Savings history shows the transfer.
+- [ ] **12.3** Transfer more than the balance → "Not enough balance for this transfer."
+- [ ] **12.4** Supabase → Table Editor → `ledger_entries`: each transfer has two rows, −100000 and +100000.
+
 ## C. Database tests (Supabase)
 
 `supabase/tests/core_banking_test.sql` has 13 checks:

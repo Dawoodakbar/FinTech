@@ -41,6 +41,7 @@ struct Transaction: Identifiable, Hashable, Sendable {
 /// so the UI handles them the same way regardless of backend.
 enum BankingError: Error, Equatable, LocalizedError {
     case invalidCredentials
+    case emailNotConfirmed
     case emailAlreadyRegistered
     case weakPassword
     case notAuthenticated
@@ -49,10 +50,12 @@ enum BankingError: Error, Equatable, LocalizedError {
     case insufficientFunds
     case accountNotFound
     case network
+    case server(String)
 
     var errorDescription: String? {
         switch self {
         case .invalidCredentials: "Email or password is incorrect."
+        case .emailNotConfirmed: "Please confirm your email first — check your inbox for the link."
         case .emailAlreadyRegistered: "An account with this email already exists."
         case .weakPassword: "Password must be at least 8 characters."
         case .notAuthenticated: "Please sign in again."
@@ -61,6 +64,7 @@ enum BankingError: Error, Equatable, LocalizedError {
         case .insufficientFunds: "Not enough balance for this transfer."
         case .accountNotFound: "Account not found."
         case .network: "Can't reach the server. Check your connection."
+        case .server(let message): message
         }
     }
 }
