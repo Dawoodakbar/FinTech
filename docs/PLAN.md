@@ -243,7 +243,7 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] **Account detail**: transaction history
 - [x] **Transfer** between own accounts (with confirmation + idempotency)
 - [x] Supabase schema: profiles, accounts, double-entry ledger, RLS, `transfer_funds()`
-- [x] 18 iOS unit tests + 15 database tests
+- [x] 18 iOS unit tests + 13 database tests
 - [x] CI workflows for iOS and Supabase
 
 ### Phase 1 — Real authentication (code done, waiting on your Supabase project)

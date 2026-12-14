@@ -258,7 +258,7 @@ select tx.id, main.id, 5000000 from tx, main;
 
 ## C. Database tests (Supabase)
 
-`supabase/tests/core_banking_test.sql` has 15 checks and `supabase/tests/payees_test.sql` has 13 (payees, limits, name masking). Core banking checks:
+`supabase/tests/core_banking_test.sql` has 13 checks and `supabase/tests/payees_test.sql` has 15 (payees, limits, name masking). Core banking checks:
 
 - sign-up creates a profile and an account
 - RLS: a user sees only their own accounts and balances
