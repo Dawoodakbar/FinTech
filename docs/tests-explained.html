@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaultly tests explained</title>
+<meta name="claude:search" content="A beginner's guide to the automated tests in the Vaultly iOS banking app. It explains what a test is, how tests connect to the app code, and lists every test in plain English, with an interactive bench where you plant a bug and watch a test catch it. Deep navy page with sky-blue and pink highlights, like a technical atlas plate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--bg3:#143a63;--line:#24507e;--ink:#ffffff;--soft:#c9dcee;--sky:#8fd3ff;--pink:#ff5c8a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0 0 14px}
+h2{font-weight:300;font-size:clamp(30px,4vw,42px);line-height:1.08;margin:0 0 12px}
+h3{font-size:19px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:70ch;color:var(--soft)}
+p strong,li strong{color:var(--ink)}
+a{color:var(--sky)}
+code{font-family:var(--mono);font-size:.88em;color:var(--sky);overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:#081d33;border-bottom:1px solid var(--line);position:relative}
+nav.scroll a{flex:none;text-decoration:none;color:var(--soft);padding:8px 12px;border-radius:999px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--bg3);color:var(--ink);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.lede{font-size:19px;max-width:62ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin:22px 0 6px}
+.fig b{display:block;font-weight:300;font-size:clamp(38px,5vw,56px);line-height:1;color:var(--sky)}
+.fig span{font-size:15px;color:var(--soft)}
+.fig.pink b{color:var(--pink)}
+/* bench */
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:22px}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+button:hover{background:var(--bg3)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button[aria-pressed=true]{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}
+button.run{background:var(--ink);color:#0a2540;border-color:var(--ink);font-weight:700}
+button.bug[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.panel{background:#071a2e;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.panel header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--bg2);font-size:14px;color:var(--soft)}
+.panel header b{color:var(--ink);font-weight:600}
+.code{font:14px/1.55 var(--mono);padding:10px 0;overflow-x:auto}
+.code div{white-space:pre;padding:0 14px;border-left:4px solid transparent}
+.code .a{border-left-color:#5b7fa6}.code .c{border-left-color:var(--sky)}.code .e{border-left-color:#ffffff;background:rgba(143,211,255,.08)}
+.code .bad{background:rgba(255,92,138,.22);border-left-color:var(--pink)}
+.code .cm{color:#7f9dbd}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:10px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.result{border-radius:14px;padding:14px 16px;font:15px/1.5 var(--mono);min-height:74px;background:#071a2e;border:1px solid var(--line);white-space:pre-wrap}
+.result.ok{border-color:var(--sky);color:var(--sky)}
+.result.fail{border-color:var(--pink);color:#ffc2d3}
+.explain{margin-top:10px}
+/* strips */
+.s2{background:#0c2c4c}.s3{background:#081d33}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:18px}
+.step{background:var(--bg2);border-radius:14px;padding:16px}
+.step em{font-style:normal;color:var(--sky);font-size:14px;display:block;margin-bottom:4px}
+.step p{font-size:15.5px;margin:0}
+.map{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin-top:20px}
+@media(max-width:760px){.map{grid-template-columns:minmax(0,1fr)}.map .arrow{transform:rotate(90deg);justify-self:center}}
+.box{background:var(--bg2);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.box.real{border-color:var(--sky)}.box.fake{border-color:var(--pink)}
+.box h3 small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.box ul{margin:8px 0 0;padding-left:18px;font-size:15px;color:var(--soft)}
+.arrow{align-self:center;color:var(--sky);font-size:28px;text-align:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
+.layer{background:var(--bg2);border-radius:14px;padding:18px}
+.layer b.n{font-weight:300;font-size:44px;line-height:1;color:var(--sky);display:block}
+.layer.manual b.n{color:var(--pink)}
+.layer p{font-size:15.5px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:14px}
+td:first-child{white-space:nowrap}
+/* bars */
+.bars{display:grid;gap:8px;margin:18px 0}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.bar span.t{height:16px;border-radius:4px;background:var(--sky)}
+.bar span.t.db{background:var(--pink)}
+.bar b{font-weight:600;text-align:right}
+@media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar span.t{grid-column:1/-1;grid-row:2}}
+/* catalogue */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#071a2e;color:var(--ink);flex:1 1 240px}
+input[type=search]:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.group{margin-top:26px}
+.group h3{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.group h3 span{font-weight:400;font-size:15px;color:var(--soft)}
+.group > p{font-size:15.5px}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;margin-top:10px}
+.t{background:var(--bg2);border-radius:12px;padding:12px 14px}
+.t code{font-size:13.5px;color:var(--sky)}
+.t p{font-size:15px;margin:4px 0 0;color:var(--soft)}
+.t .runs{display:inline-block;margin-left:6px;font-size:13px;color:#0a2540;background:var(--sky);border-radius:6px;padding:0 6px}
+.t.star{box-shadow:inset 3px 0 0 var(--pink)}
+.empty{color:var(--soft);font-size:15px;margin-top:10px}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:16px}
+.term{background:var(--bg2);border-radius:12px;padding:12px 14px}
+.term code{font-size:15px}
+.term p{font-size:15px;margin:4px 0 0}
+ol.plain{padding-left:20px;color:var(--soft);max-width:72ch}
+ol.plain li{margin-bottom:8px}
+pre{background:#071a2e;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.55 var(--mono);color:var(--ink);margin:10px 0}
+.copy{float:right;min-height:36px;font-size:14px;padding:4px 12px}
+footer{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:no-preference){.result{transition:border-color .2s,color .2s}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#bench">Try it</a>
+  <a href="#what">What a test is</a>
+  <a href="#how">How tests reach the code</a>
+  <a href="#layers">Three kinds</a>
+  <a href="#words">Words you'll see</a>
+  <a href="#all">Every test</a>
+  <a href="#db">Database tests</a>
+  <a href="#results">Reading results</a>
+  <a href="#write">Write your first test</a>
+</nav>
+
+<!-- Strip 1: the mechanism -->
+<section class="band" id="bench">
+ <div class="wrap">
+  <h1>A test is a robot that uses your app and checks the answer</h1>
+  <p class="lede">Every test does one small thing with Vaultly's real code, then checks the result is exactly what it should be. If someone breaks the code later, the test notices in seconds, before a customer does. Pick a test below, press <strong>Run</strong>, then <strong>plant a bug</strong> in the app and run it again.</p>
+  <div class="figs">
+    <div class="fig"><b>76</b><span>iOS tests in 8 files</span></div>
+    <div class="fig"><b>101</b><span>runs, counting repeated tests</span></div>
+    <div class="fig pink"><b>28</b><span>database checks in 2 files</span></div>
+    <div class="fig"><b>~1 min</b><span>to run them all with ⌘U</span></div>
+  </div>
+
+  <div class="pick" role="group" aria-label="Choose a test" id="pick"></div>
+
+  <div class="bench">
+    <div class="panel">
+      <header><b id="appName">App code</b><span id="appFile"></span></header>
+      <div class="code" id="appCode"></div>
+    </div>
+    <div class="panel">
+      <header><b id="testName">Test</b><span id="testFile"></span></header>
+      <div class="code" id="testCode"></div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:#5b7fa6"></i>Arrange: set things up</span>
+    <span><i style="background:var(--sky)"></i>Act: do the one thing</span>
+    <span><i style="background:#fff"></i>Assert: check the answer</span>
+    <span><i style="background:var(--pink)"></i>The line the bug changes</span>
+  </div>
+  <div class="controls">
+    <button class="run" id="run" type="button">▶ Run test</button>
+    <button class="bug" id="bug" type="button" aria-pressed="false">Plant a bug in the app</button>
+  </div>
+  <div class="result" id="result" aria-live="polite">Press Run to see what Xcode would show.</div>
+  <p class="explain" id="explain"></p>
+  <p style="font-size:14px">The code on this bench is shortened from the real files so it fits; the test names, values and messages are real.</p>
+ </div>
+</section>
+
+<!-- Strip 2: what & how -->
+<section class="band s2" id="what">
+ <div class="wrap">
+  <h2>Every test has the same three steps</h2>
+  <p>Programmers call it <strong>Arrange, Act, Assert</strong>. Once you see it, every test file in Vaultly reads the same way.</p>
+  <div class="steps">
+    <div class="step"><em>1 · Arrange</em><h3>Set the scene</h3><p>Make a fresh fake bank, sign in as the demo user, pick the accounts. Nothing real is touched: no internet, no real money, no real Face ID.</p></div>
+    <div class="step"><em>2 · Act</em><h3>Do one thing</h3><p>Call the code being tested, exactly as a screen would: send Rs 5,000, type an amount, go to the background for 5 minutes.</p></div>
+    <div class="step"><em>3 · Assert</em><h3>Check the answer</h3><p><code>#expect(…)</code> states what must be true. If it isn't, the test fails and Xcode shows the line, the value it expected and the value it got.</p></div>
+    <div class="step"><em>Then</em><h3>Throw it all away</h3><p>Every test starts from zero. One test can never break another, and they can run in any order.</p></div>
+  </div>
+
+  <h2 id="how" style="margin-top:44px">How a test reaches the app's code</h2>
+  <p>The line <code>@testable import Vaultly</code> at the top of each test file lets the test use the app's own code. The trick that makes testing possible is the <strong>protocol</strong>: screens never talk to Supabase or Face ID directly, only to a "contract" like <code>BankingService</code>. So a test can plug in a fake that follows the same contract.</p>
+  <div class="map">
+    <div class="box"><h3>Test file<small>VaultlyTests/…Tests.swift</small></h3><ul><li>Builds the screen's logic (a ViewModel)</li><li>Hands it a fake instead of the real thing</li><li>Acts, then <code>#expect</code>s</li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="box real"><h3>Real app code<small>Vaultly/… (the code that ships)</small></h3><ul><li><code>LoginViewModel</code>, <code>PayPayeeViewModel</code>…</li><li><code>Money</code>, <code>TransactionFilter</code></li><li><code>AppLock</code></li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="box fake"><h3>Fakes it talks to<small>instead of server, Face ID, clock</small></h3><ul><li><code>MockBackend</code>: the fake bank</li><li><code>TestBanking</code>: fake bank that can fail on purpose</li><li><code>FakeBiometrics</code>: Face ID that says what the test wants</li><li><code>TestClock</code>: time you can fast-forward</li></ul></div>
+  </div>
+  <p style="margin-top:14px">In the real app the right-hand box is Supabase, Apple's Face ID and the real clock. Only the boxes on the right change; the code in the middle is exactly what ships to the App Store. That's why a passing test means something.</p>
+ </div>
+</section>
+
+<!-- Strip 3: layers, words -->
+<section class="band s3" id="layers">
+ <div class="wrap">
+  <h2>Three kinds of checking, each catching different problems</h2>
+  <div class="cols">
+    <div class="layer"><b class="n">76</b><h3>iOS unit tests</h3><p>Swift code in <code>ios/VaultlyTests/</code>, using Apple's <strong>Swift Testing</strong>. Checks the logic of the app: money maths, rules, what each screen's ViewModel does. Run with <strong>⌘U</strong> in Xcode, and by GitHub on every push.</p></div>
+    <div class="layer"><b class="n" style="color:var(--pink)">28</b><h3>Database tests</h3><p>SQL in <code>supabase/tests/</code>, using <strong>pgTAP</strong>. Checks the rules inside Postgres itself: nobody sees other people's accounts, no overdraft, limits. These protect real money, even if the app is hacked. GitHub runs them in a throw-away database.</p></div>
+    <div class="layer manual"><b class="n">25</b><h3>Manual checklist sections</h3><p>You, in the Simulator, following <code>docs/TESTING.md</code>. Catches what code can't see: layout, the real Face ID prompt, how it feels. Example: the "UI activation timed out" bug in Phase 4.1 was only found this way.</p></div>
+  </div>
+
+  <h2 id="words" style="margin-top:44px">Words you'll see in the test files</h2>
+  <div class="terms" id="terms"></div>
+ </div>
+</section>
+
+<section class="band" id="all">
+ <div class="wrap">
+  <h2>Every iOS test, in plain English</h2>
+  <p>76 tests in 8 files. A pink edge marks the ones that guard money or security most directly. "Runs ×5" means the same test repeats with 5 different inputs.</p>
+  <div class="bars" id="bars"></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search tests, e.g. limit, Face ID, salary" aria-label="Search tests">
+    <div role="group" aria-label="Filter by phase" id="phases" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+  </div>
+  <div id="groups"></div>
+  <p class="empty" id="none" hidden>No test matches that search.</p>
+ </div>
+</section>
+
+<section class="band s2" id="db">
+ <div class="wrap">
+  <h2>The 28 database tests</h2>
+  <p>These run inside Postgres as pretend customers (Alice, Bob, Carol, Dave). Each file starts a transaction and rolls it back at the end, so nothing is left behind. The iOS tests above check the <strong>fake</strong> bank follows these same rules, so the fake and the real one never disagree.</p>
+  <div class="scroll"><table class="stack" id="dbTable"><thead><tr><th>File</th><th>Check</th><th>What it proves</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<section class="band s3" id="results">
+ <div class="wrap">
+  <h2>What to do with the results</h2>
+  <div class="steps">
+    <div class="step"><em>All ✅</em><h3>The logic works</h3><p>Now do the manual checklist in TESTING.md: unit tests don't look at the screen.</p></div>
+    <div class="step"><em>One ❌</em><h3>Click it</h3><p>Xcode jumps to the red line and shows "expected X, got Y". That sentence is the whole clue.</p></div>
+    <div class="step"><em>Decide</em><h3>Who is wrong?</h3><p>If the test describes the right rule, fix the <strong>app</strong>. If you changed the rule on purpose, update the test <strong>and</strong> the database rule together.</p></div>
+    <div class="step"><em>Never</em><h3>Delete a red test to go green</h3><p>A failing test is a warning light. Switching it off doesn't fix the engine.</p></div>
+  </div>
+  <h3 style="margin-top:28px">How to make the tests better</h3>
+  <ol class="plain">
+    <li><strong>Every bug gets a test.</strong> Write a test that fails because of the bug, then fix the bug. It can never quietly come back.</li>
+    <li><strong>Test the edges.</strong> Exactly the limit, one paisa over, zero, empty text. Bugs live at edges (<code>&lt;</code> instead of <code>&lt;=</code>).</li>
+    <li><strong>Test failures, not only success.</strong> Offline, lost replies, wrong passwords. <code>TestBanking</code> and <code>FakeBiometrics</code> exist for this.</li>
+    <li><strong>Keep fake and database in step.</strong> A rule tested on <code>MockBackend</code> should have a matching pgTAP check.</li>
+    <li><strong>Look at coverage.</strong> Edit Scheme → Test → Options → Code Coverage, run ⌘U, then Report navigator (⌘9) → Coverage. Lines that never ran have no test.</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="write">
+ <div class="wrap">
+  <h2>Write your first test (10 minutes)</h2>
+  <p>Practice on something small and safe: the name masking used on payee screens ("Ayesha Khan" becomes "A***** K***").</p>
+  <ol class="plain">
+    <li>In Xcode, open <code>VaultlyTests/PayeeBackendTests.swift</code>.</li>
+    <li>Just before the last <code>}</code> of the file, paste this test:</li>
+  </ol>
+  <pre><button class="copy" type="button" data-copy="mine">Copy</button><code id="mine">    @Test func masksAThreeWordName() {
+        // Arrange: a name with three words
+        let name = "Sara Ali Khan"
+        // Act: hide most of it
+        let masked = MockBackend.maskName(name)
+        // Assert: first letter of each word stays, the rest become stars
+        #expect(masked == "S*** A** K***")
+    }</code></pre>
+  <ol class="plain" start="3">
+    <li>Click the ◇ diamond next to <code>@Test</code> on that line. It turns into a green ✓.</li>
+    <li>Now break it on purpose: change the expected text to <code>"S*** A** K****"</code> (one star too many) and run it again. Read the red message: it shows the value the code really produced.</li>
+    <li>Put it back to green. You've just done what every test in Vaultly does: arrange, act, assert, and read a failure.</li>
+  </ol>
+  <h3 style="margin-top:26px">What comes next</h3>
+  <p>Phase 4.2, the app PIN, will arrive with its own tests: a PIN is stored only as a scrambled "hash", 5 wrong PINs sign you out, and the PIN works when Face ID can't. You'll be able to read them with the same three steps.</p>
+  <footer><p>Counts as of 14 Dec 2026, branch <code>feature/phase-4-app-lock</code>. Source: <code>ios/VaultlyTests/</code> and <code>supabase/tests/</code>.</p></footer>
+ </div>
+</section>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Bench ---------- */
+const benches = [
+ {
+  key:'money', label:'Money from text',
+  appName:'Money.parse', appFile:'Money.swift',
+  app:[
+   ['','// Turns what the user typed into paisa (whole numbers only).'],
+   ['','static func parse(_ text: String, currency: String) -> Money? {'],
+   ['x','    let cleaned = text.replacingOccurrences(of: ",", with: "")'],
+   ['','    guard let decimal = Decimal(string: cleaned) else { return nil }'],
+   ['','    return Money(minorUnits: decimal * 100, currency: currency)'],
+   ['','}']],
+  bugLine:'    let cleaned = text   // bug: forgot to remove the commas',
+  testName:'parsesValidAmounts', testFile:'MoneyTests.swift',
+  test:[
+   ['a','@Test(arguments: [("25", 2500), ("25.50", 2550),'],
+   ['a','                  ("1,250.75", 125_075), ("0.01", 1)])'],
+   ['','func parsesValidAmounts(input: String, expectedMinor: Int64) {'],
+   ['c','    let money = Money.parse(input, currency: "PKR")'],
+   ['e','    #expect(money?.minorUnits == expectedMinor)'],
+   ['','}']],
+  pass:'✔ parsesValidAmounts(input: "1,250.75", expectedMinor: 125075) passed\n✔ All 5 inputs passed (0.001 s)',
+  fail:'✘ parsesValidAmounts(input: "1,250.75", expectedMinor: 125075)\n  Expectation failed: (money?.minorUnits → nil) == (expectedMinor → 125075)\n  4 of 5 inputs passed',
+  why:'With the bug, "1,250.75" can no longer be read, so typing an amount with a comma would quietly fail. The other four inputs still pass: that\'s why the test tries several inputs, including one with a comma.'
+ },
+ {
+  key:'retry', label:'No double charge',
+  appName:'MockBackend.transfer', appFile:'MockBackend.swift',
+  app:[
+   ['','private func move(from: UUID, to: UUID, amount: Money,'],
+   ['','                  idempotencyKey: String) throws -> UUID {'],
+   ['x','    if let done = processedKeys[idempotencyKey] { return done }'],
+   ['','    guard balance(of: from) >= amount else { throw .insufficientFunds }'],
+   ['','    addLedgerEntries(from: from, to: to, amount: amount)'],
+   ['','    processedKeys[idempotencyKey] = newTransactionID'],
+   ['','    return newTransactionID'],
+   ['','}']],
+  bugLine:'    // bug: the "already done?" check was deleted',
+  testName:'retryWithSameKeyDoesNotChargeTwice', testFile:'MockBackendTests.swift',
+  test:[
+   ['a','let (backend, checking, savings) = try await signedInBackend()'],
+   ['c','let first  = try await backend.transfer(from: checking.id, to: savings.id,'],
+   ['c','              amount: pkr(5_000), idempotencyKey: "same-key")'],
+   ['c','let second = try await backend.transfer(from: checking.id, to: savings.id,'],
+   ['c','              amount: pkr(5_000), idempotencyKey: "same-key")'],
+   ['e','#expect(first == second)'],
+   ['e','#expect(balanceAfter == checking.balance - 5_000)']],
+  pass:'✔ retryWithSameKeyDoesNotChargeTwice() passed (0.002 s)',
+  fail:'✘ retryWithSameKeyDoesNotChargeTwice()\n  Expectation failed: (first → 9F2C…) == (second → 41A7…)\n  Expectation failed: (balanceAfter → 472405.00) == 477405.00',
+  why:'The test sends the same payment twice with the same key, like a phone retrying after the Wi-Fi drops. With the bug, the customer is charged twice. This is the most important money rule in the app, and the database has the same test.'
+ },
+ {
+  key:'limit', label:'Rs 500,000 limit',
+  appName:'Per-transfer limit check', appFile:'MockBackend.swift',
+  app:[
+   ['','// Money sent to someone else: at most Rs 500,000 in one go.'],
+   ['','if toSomeoneElse {'],
+   ['x','    guard amount.minorUnits <= perTransferLimitMinor else {'],
+   ['','        throw BankingError.overPerTransferLimit'],
+   ['','    }'],
+   ['','}']],
+  bugLine:'    guard amount.minorUnits < perTransferLimitMinor else {   // bug: < instead of <=',
+  testName:'perTransferLimitIsExactlyRs500000', testFile:'PayeeBackendTests.swift',
+  test:[
+   ['a','let demo = try await signedIn()   // Savings has Rs 1.56m'],
+   ['c','// one paisa over the limit must be refused'],
+   ['e','await #expect(throws: BankingError.overPerTransferLimit) {'],
+   ['e','    try await pay(rupees(500_000) + 1 paisa)'],
+   ['e','}'],
+   ['c','// exactly the limit must work (no #expect needed: a throw = fail)'],
+   ['c','_ = try await pay(rupees(500_000))']],
+  pass:'✔ perTransferLimitIsExactlyRs500000() passed (0.001 s)',
+  fail:'✘ perTransferLimitIsExactlyRs500000()\n  Caught error: overPerTransferLimit\n  ("This is more than you can send in one transfer.")',
+  why:'One character, < instead of <=, and customers could no longer send exactly Rs 500,000, even though the rules say they can. Testing just inside and just outside a limit is called "testing the edges". Most real bugs live there.'
+ },
+ {
+  key:'lock', label:'Face ID 5-minute lock',
+  appName:'AppLock.willEnterForeground', appFile:'AppLock.swift',
+  app:[
+   ['','func willEnterForeground() {'],
+   ['','    guard let since = backgroundedAt else { return }'],
+   ['x','    if now().timeIntervalSince(since) >= timeout { lock() }'],
+   ['','    backgroundedAt = nil'],
+   ['','}']],
+  bugLine:'    if now().timeIntervalSince(since) > timeout { lock() }   // bug: > instead of >=',
+  testName:'locksOnlyAfter5MinutesInTheBackground', testFile:'AppLockTests.swift',
+  test:[
+   ['a','@Test(arguments: [(0.5, false), (4.98, false), (5.0, true), (60.0, true)])'],
+   ['','func locksOnlyAfter5Minutes(minutesAway: Double, locked: Bool) {'],
+   ['a','    let lock = makeLock()            // fake Face ID + fake clock'],
+   ['c','    lock.didEnterBackground()'],
+   ['c','    clock.advance(minutes: minutesAway)   // no real waiting'],
+   ['c','    lock.willEnterForeground()'],
+   ['e','    #expect(lock.isLocked == locked)'],
+   ['','}']],
+  pass:'✔ locksOnlyAfter5MinutesInTheBackground: all 4 inputs passed (0.001 s)',
+  fail:'✘ locksOnlyAfter5MinutesInTheBackground(minutesAway: 5.0, locked: true)\n  Expectation failed: (lock.isLocked → false) == (locked → true)\n  3 of 4 inputs passed',
+  why:'The fake clock jumps forward 5 minutes instantly, so this test takes a millisecond instead of 5 minutes. With the bug, coming back after exactly 5 minutes leaves the app unlocked. Only the "exactly 5.0" input catches it.'
+ }
+];
+
+const pick = document.getElementById('pick'), appCode = document.getElementById('appCode'), testCode = document.getElementById('testCode');
+const result = document.getElementById('result'), explain = document.getElementById('explain'), bugBtn = document.getElementById('bug');
+let cur = 0, bug = false;
+
+const lines = (arr, bugText) => arr.map(([k, t]) => {
+  let cls = k === 'x' ? '' : k, text = t;
+  if (k === 'x' && bugText) { cls = 'bad'; text = bugText; }
+  const isComment = /^\s*\/\//.test(text);
+  return `<div class="${cls}${isComment ? ' cm' : ''}">${esc(text)}</div>`;
+}).join('');
+
+function draw() {
+  const b = benches[cur];
+  pick.innerHTML = benches.map((x, i) => `<button type="button" aria-pressed="${i === cur}" data-i="${i}">${esc(x.label)}</button>`).join('');
+  document.getElementById('appName').textContent = b.appName;
+  document.getElementById('appFile').textContent = 'Vaultly/' + b.appFile;
+  document.getElementById('testName').textContent = b.testName;
+  document.getElementById('testFile').textContent = 'VaultlyTests/' + b.testFile;
+  appCode.innerHTML = lines(b.app, bug ? b.bugLine : null);
+  testCode.innerHTML = lines(b.test, null);
+  bugBtn.setAttribute('aria-pressed', String(bug));
+  bugBtn.textContent = bug ? 'Remove the bug' : 'Plant a bug in the app';
+  result.className = 'result';
+  result.textContent = bug ? 'Bug planted (pink line). Press Run.' : 'Press Run to see what Xcode would show.';
+  explain.textContent = '';
+}
+pick.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-i]'); if (!btn) return;
+  cur = +btn.dataset.i; bug = false; draw();
+});
+bugBtn.addEventListener('click', () => { bug = !bug; draw(); });
+document.getElementById('run').addEventListener('click', () => {
+  const b = benches[cur];
+  result.className = 'result';
+  result.textContent = 'Building… running ' + b.testName + '…';
+  setTimeout(() => {
+    result.className = 'result ' + (bug ? 'fail' : 'ok');
+    result.textContent = bug ? b.fail : b.pass;
+    explain.textContent = bug ? b.why : 'Green: the app code does what the test says it must. Now plant the bug and run it again.';
+  }, 450);
+});
+draw();
+
+/* ---------- Terms ---------- */
+const terms = [
+ ['@Test', 'Marks a function as a test. Xcode shows a ◇ next to it that you can click to run just that one.'],
+ ['#expect(…)', 'Something that must be true. If not, the test is marked ❌ but keeps going, so you see every problem at once.'],
+ ['#require(…)', 'Like #expect, but stops the test straight away if it fails, because the next lines would make no sense (e.g. "there must be a checking account").'],
+ ['#expect(throws: …)', 'Says the code must refuse, with this exact error. Used for "can\'t overdraw", "over the limit"…'],
+ ['arguments: [ … ]', 'Runs the same test once per input. One function, many checks: that\'s why 76 tests make 101 runs.'],
+ ['async / await', 'The code waits for something (a fake server reply). Tests wait for it too before checking.'],
+ ['@MainActor', 'Runs the test on the main thread, where screen logic (ViewModels) lives.'],
+ ['@testable import Vaultly', 'Lets the test file use the app\'s code, including parts normally hidden from other modules.'],
+ ['Mock / fake', 'A stand-in that follows the same contract as the real thing: MockBackend for Supabase, FakeBiometrics for Face ID, TestClock for time.'],
+ ['latency: .zero', 'Makes the fake bank answer instantly. In the running app it waits 0.4 s to feel like a real network.']
+];
+document.getElementById('terms').innerHTML = terms.map(([k, d]) => `<div class="term"><code>${esc(k)}</code><p>${esc(d)}</p></div>`).join('');
+
+/* ---------- Catalogue ---------- */
+const files = [
+ {f:'MoneyTests', ph:'0', about:'The Money type: amounts are whole numbers of paisa, never decimals, so 0.1 + 0.2 is always exactly 0.3.', tests:[
+  ['parsesValidAmounts','"25", "25.5", "25.50", "1,250.75" and "0.01" become the right number of paisa.',5],
+  ['rejectsInvalidAmounts','Empty text, "abc", "-5", "1.234" (3 decimals), "1.2.3" and "12a" are refused.',6],
+  ['addsAndNegates','Rs 10 + Rs 2.50 = Rs 12.50; minus works; smaller is smaller.'],
+  ['formatsWithCurrency','1,250.50 dollars shows as "$1,250.50".']]},
+ {f:'MockBackendTests', ph:'0–1', about:'The fake bank\'s core rules. They copy supabase/tests/core_banking_test.sql, so fake and real agree.', tests:[
+  ['wrongPasswordIsRejected','Signing in with a wrong password gives "invalid credentials".'],
+  ['dataRequiresSignIn','Asking for accounts without signing in is refused.',0,1],
+  ['signUpOpensACheckingAccount','A new customer gets one Main Account with Rs 0.'],
+  ['duplicateSignUpIsRejected','Signing up with an email that already exists is refused.'],
+  ['transferMovesMoneyBetweenAccounts','Rs 100 leaves Main and arrives in Savings.',0,1],
+  ['retryWithSameKeyDoesNotChargeTwice','Sending the same transfer twice with the same key charges once.',0,1],
+  ['cannotOverdraw','Sending more than the balance is refused.',0,1],
+  ['rejectsZeroAndSameAccount','Rs 0, or from an account to itself, is refused.'],
+  ['cannotReadOtherUsersAccount','Another customer can\'t read your account\'s history.',0,1]]},
+ {f:'ViewModelTests', ph:'0–1', about:'The login and transfer screens\' logic (their ViewModels), without drawing any screen.', tests:[
+  ['loginButtonDisabledUntilInputIsValid','"Sign in" stays greyed out until the email is filled and the password is 8+ characters.'],
+  ['loginShowsErrorForWrongPassword','A wrong password shows "Email or password is incorrect."'],
+  ['loginSucceedsAndClearsPassword','A good login works, and the password is wiped from memory afterwards.',0,1],
+  ['transferViewModelValidatesAmount','"abc" can\'t be sent, "100.50" can, same From and To can\'t.'],
+  ['transferViewModelSucceeds','A valid transfer finishes with no error.']]},
+ {f:'TransactionFilterTests', ph:'2', about:'Search and filters on the account history screen. A fixed "now" makes the dates the same on any day.', tests:[
+  ['emptyFilterShowsEverythingAndIsNotActive','With no filter, everything shows and the filter icon is off.'],
+  ['moneyInAndMoneyOut','"Money in" shows only deposits; "Money out" only spending.'],
+  ['periodKeepsOnlyRecentTransactions','Last 7/30/90 days: one day inside each limit shows, one day outside doesn\'t.',7],
+  ['searchMatchesDescriptionIgnoringCase','"  imtiaz " finds "Groceries – Imtiaz" (spaces and capitals don\'t matter).'],
+  ['searchMatchesAmountWithOrWithoutCommas','"8450", "8,450" and "845" all find the Rs 8,450 row.',3],
+  ['allFiltersMustMatchTogether','Search + Money in + Last 30 days: a row must pass all three.'],
+  ['groupsByDayNewestFirst','Rows are grouped under "Today", "Yesterday"…, newest first.']]},
+ {f:'AccountDetailViewModelTests', ph:'2', about:'Loading history 20 rows at a time, errors and totals. Uses TestBanking to fail on purpose.', tests:[
+  ['firstLoadShowsOnePageNewestFirst','Opening an account loads the newest 20 rows.'],
+  ['scrollingLoadsOlderPagesUntilTheEndWithoutDuplicates','Scrolling loads every older page; no row ever appears twice.'],
+  ['firstPageErrorShowsTryAgainAndRecovers','Offline shows an error; "Try again" works once back online.'],
+  ['olderPageErrorKeepsTheListVisible','If an older page fails, the rows already shown stay on screen.'],
+  ['totalsFollowTheFilter','"Money in / out" totals add up only the rows currently shown.'],
+  ['searchingSalaryFindsTheThreeSalaries','Searching "salary" finds exactly 3 rows totalling Rs 750,000.']]},
+ {f:'PayeeBackendTests', ph:'3', about:'Payees, paying other customers and limits. They copy supabase/tests/payees_test.sql.', tests:[
+  ['namesAreMasked','"Ayesha Khan" → "A***** K***"; empty name → "Vaultly customer".',4],
+  ['accountNumbersAreNormalisedAndMasked','"1000-0000 01" is read as 1000000001; shown as "•••• 3004".'],
+  ['everyAccountHasATenDigitNumber','Main and Savings each have a different 10-digit number.'],
+  ['lookupShowsOnlyTheMaskedName','Looking up Bilal\'s number shows only "B**** A****".',0,1],
+  ['lookupRejectsBadOrUnknownNumbers','"123" is invalid; "9999999999" is not found.'],
+  ['lookupNeedsSignIn','You can\'t look up numbers without signing in.',0,1],
+  ['addAndDeleteAPayee','Saving and deleting Bilal works; spaces in the nickname are trimmed.'],
+  ['cannotAddYourOwnAccountOrTheSamePayeeTwice','Your own account, or a payee already saved, is refused.'],
+  ['nicknameMustBe1To40Characters','Empty, only spaces, or 41 characters is refused.',3],
+  ['payeesArePrivateToEachCustomer','Bilal can\'t see or use the demo user\'s payees.',0,1],
+  ['payingMovesMoneyToTheOtherCustomer','Rs 2,500 leaves you, counts toward today\'s limit, and Ayesha sees it arrive.'],
+  ['sameKeyNeverPaysTwice','Paying twice with the same key pays once.',0,1],
+  ['cannotPayMoreThanTheBalance','Paying 1 rupee more than the balance is refused.',0,1],
+  ['cannotPayFromSomeoneElsesAccountOrPayZero','A made-up source account, or Rs 0, is refused.',0,1],
+  ['startsWithTheDefaultLimits','Limits start at Rs 500,000 per transfer and Rs 1,000,000 per day.'],
+  ['perTransferLimitIsExactlyRs500000','Rs 500,000 works; one paisa more is refused.',0,1],
+  ['dailyLimitCountsEverythingSentToOthersToday','After Rs 999,999 sent today, Rs 2 is refused and Rs 1 works.',0,1],
+  ['movingMoneyBetweenYourOwnAccountsHasNoLimit','Rs 1,200,000 Savings → Main works and doesn\'t use the daily limit.']]},
+ {f:'PayeeViewModelTests', ph:'3', about:'The three payee screens: list, Add payee and Pay payee.', tests:[
+  ['listLoadsAndDeleteRemovesTheRow','The list loads; deleting removes the row and the payee.'],
+  ['addPayeeNeedsVerifyBeforeSave','Save stays off until a valid number is verified and a nickname typed.',0,1],
+  ['changingTheNumberAfterVerifyMeansVerifyAgain','Editing the number after verifying clears the check.',0,1],
+  ['unknownNumberShowsAFriendlyMessage','An unknown number says "No Vaultly account has this number…"'],
+  ['savingAnExistingPayeeShowsTheError','Saving Ayesha again shows "already saved as a payee".'],
+  ['loadPicksCheckingAndTheLimits','Pay screen starts with Main Account and loads your limits.'],
+  ['amountIsCheckedAgainstLimitsAndBalanceAsYouType','While typing: "abc", over the limit and over the balance each show the right message.'],
+  ['sendingShowsAReceipt','A payment shows a receipt with amount, name, masked number and note.'],
+  ['tryAgainAfterALostReplyDoesNotPayTwice','The bank takes the money but the reply is lost; pressing Send again charges once.',0,1],
+  ['aSecondPaymentIsANewPayment','Two deliberate payments of Rs 100 are both made (Rs 200 total).']]},
+ {f:'AppLockTests', ph:'4.1', about:'The Face ID lock. FakeBiometrics plays Face ID and TestClock fast-forwards time, so nothing waits and no prompt appears.', tests:[
+  ['reopeningTheAppWithASavedSessionIsLocked','Opening the app while still signed in starts locked.',0,1],
+  ['signingInWithPasswordIsNotLocked','After typing the password there\'s no Face ID prompt.'],
+  ['locksOnlyAfter5MinutesInTheBackground','Away 30 s or 4 min 59 s: open. Exactly 5 min or 1 h: locked.',4],
+  ['comingBackWithoutLeavingDoesNotLock','Returning to the app without having been in the background doesn\'t lock.'],
+  ['theTimerStartsAtTheFirstBackgroundEvent','3 + 3 minutes away counts as 6, not 3.',0,1],
+  ['phoneWithoutPasscodeCannotLock','A phone with no Face ID or passcode can\'t be locked (it couldn\'t unlock).'],
+  ['passcodeOnlyPhoneStillLocks','No Face ID but a passcode: the lock still works.'],
+  ['lockIsOnByDefault','New users have the lock switched on.'],
+  ['turningTheLockOffUnlocksAndIsRemembered','Switching it off unlocks and stays off after a restart.'],
+  ['faceIDUnlocks','A matching face unlocks with no error.'],
+  ['unlockingWhenNotLockedDoesNotPrompt','No Face ID prompt if the app isn\'t locked.'],
+  ['closingThePromptIsNotAFailedAttempt','Tapping "Not now" keeps it locked but isn\'t counted as a wrong try.'],
+  ['aFailedAttemptShowsHowManyAreLeft','A wrong face shows "4 tries left"; the next right face resets the count.'],
+  ['faceIDTurnedOffWhileLockedKeepsTheAppLocked','If Face ID and passcode are removed, the app stays locked and says to sign out.',0,1],
+  ['fiveFailuresSignTheUserOut','Four failures stay locked; the fifth signs you out.',0,1],
+  ['signingOutFromTheLockScreenClearsTheLock','Sign out from the lock screen leaves no lock behind.'],
+  ['lockNowLocksStraightAway','"Lock now" locks at once; the real timer is 5 minutes.']]}
+];
+
+const total = files.reduce((n, g) => n + g.tests.length, 0);
+const max = Math.max(28, ...files.map(g => g.tests.length));
+document.getElementById('bars').innerHTML = files.map(g =>
+  `<div class="bar"><span>${esc(g.f)}</span><span class="t" style="width:${g.tests.length / max * 100}%"></span><b>${g.tests.length}</b></div>`).join('')
+  + `<div class="bar"><span>Database (pgTAP)</span><span class="t db" style="width:${28 / max * 100}%"></span><b>28</b></div>`;
+
+const phases = ['All', '0', '0–1', '2', '3', '4.1'];
+let phase = 'All', q = '';
+const phaseBox = document.getElementById('phases');
+function drawPhases() {
+  phaseBox.innerHTML = phases.map(p => `<button type="button" aria-pressed="${p === phase}" data-p="${esc(p)}">${p === 'All' ? 'All phases' : 'Phase ' + esc(p)}</button>`).join('');
+}
+const humanName = n => n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+function drawGroups() {
+  let shown = 0;
+  const html = files.filter(g => phase === 'All' || g.ph === phase).map(g => {
+    const rows = g.tests.filter(([n, d]) => !q || (n + ' ' + d + ' ' + g.f).toLowerCase().includes(q));
+    if (!rows.length) return '';
+    shown += rows.length;
+    return `<div class="group"><h3>${esc(g.f)}.swift <span>Phase ${esc(g.ph)} · ${g.tests.length} tests</span></h3><p>${esc(g.about)}</p><div class="tests">` +
+      rows.map(([n, d, runs, star]) => `<div class="t${star ? ' star' : ''}"><code>${esc(n)}</code>${runs ? `<span class="runs">runs ×${runs}</span>` : ''}<p><strong>${esc(humanName(n))}.</strong> ${esc(d)}</p></div>`).join('') +
+      `</div></div>`;
+  }).join('');
+  document.getElementById('groups').innerHTML = html;
+  document.getElementById('none').hidden = shown > 0;
+}
+phaseBox.addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; phase = b.dataset.p; drawPhases(); drawGroups(); });
+document.getElementById('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); drawGroups(); });
+drawPhases(); drawGroups();
+
+/* ---------- Database tests ---------- */
+const db = [
+ ['core_banking','Signup creates a profile','A new customer automatically gets a profile row.'],
+ ['core_banking','Signup opens a checking account','…and a Main Account.'],
+ ['core_banking','RLS: Alice sees only her own account','Row Level Security hides Bob\'s account from Alice.'],
+ ['core_banking','RLS: Alice sees only her own balance','Same for balances.'],
+ ['core_banking','Opening balance is 100.00','Balance is the sum of the ledger.'],
+ ['core_banking','Alice can send 25.00 to Bob','transfer_funds() works.'],
+ ['core_banking','Alice balance is 75.00 after transfer','The money really left.'],
+ ['core_banking','Retrying with the same key returns the original','Idempotency in the database.'],
+ ['core_banking','Retry did not charge twice','Balance still 75.00.'],
+ ['core_banking','Cannot overdraw','Sending more than the balance fails.'],
+ ['core_banking','Cannot spend from someone else\'s account','Alice can\'t send from Bob\'s account.'],
+ ['core_banking','Clients cannot write ledger entries directly','The app can only move money through transfer_funds().'],
+ ['core_banking','Ledger is append-only, even for the owner','History can never be edited, only reversed.'],
+ ['payees','New accounts get a 10-digit account number','Format check.'],
+ ['payees','mask_name hides most of the name','"Carol Jones" → "C**** J****".'],
+ ['payees','Lookup shows only the masked holder name','Dave\'s full name never leaves the database.'],
+ ['payees','Malformed account numbers are rejected','"12345" fails.'],
+ ['payees','Cannot add yourself as a payee','Your own number is refused.'],
+ ['payees','Carol can save Dave as a payee','add_payee() works.'],
+ ['payees','The same account cannot be added twice','Duplicates refused.'],
+ ['payees','Clients cannot insert payees directly','Only add_payee() can, after its checks.'],
+ ['payees','Carol can pay Dave','Rs 400,000 goes through.'],
+ ['payees','The payment counts toward today\'s limit','Used today = Rs 400,000.'],
+ ['payees','Rs 600,000 in one go is over the per-transfer limit','Refused.'],
+ ['payees','A second Rs 400,000 is still within the daily limit','800k used, still OK.'],
+ ['payees','Rs 300,000 more would pass the daily limit','Refused at 1.1m.'],
+ ['payees','Limits also apply when calling transfer_funds directly','No back door around the limits.'],
+ ['payees','Dave cannot use Carol\'s payee','Payees are private.']
+];
+document.querySelector('#dbTable tbody').innerHTML = db.map(([f, n, w]) => `<tr><td>${esc(f)}_test.sql</td><td>${esc(n)}</td><td>${esc(w)}</td></tr>`).join('');
+
+/* ---------- Copy ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-copy]'); if (!b) return;
+  const text = document.getElementById(b.dataset.copy).textContent;
+  navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); }, () => { b.textContent = 'Select and copy'; });
+});
+
+if (total !== 76) console.warn('test count is', total);
+}
+</script>
+</body>
+</html>

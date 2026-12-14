@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FinTech Setup Guide</title>
+<title>Vaultly Setup Guide</title>
 <style>
   :root {
     --bg: #ffffff; --bg-soft: #f6f7f9; --bg-code: #f2f4f7; --text: #1c2430; --muted: #5d6b7c;
@@ -100,10 +100,10 @@
   </ol>
 </nav>
 <main>
-<h1>FinTech: setup guide</h1>
+<h1>Vaultly: setup guide</h1>
 <p class="lead">Every step used to set up this project, in order, so you can build a new one the same way by hand.</p>
 
-<div class="note"><p><strong>How to use this guide:</strong> follow the sections top to bottom for a new project. Text in <code>grey boxes</code> is typed exactly. Click <strong>Copy</strong> on any command block. Replace <code>FinTech</code> with your new project's name where it appears.</p></div>
+<div class="note"><p><strong>How to use this guide:</strong> follow the sections top to bottom for a new project. Text in <code>grey boxes</code> is typed exactly. Click <strong>Copy</strong> on any command block. Replace <code>Vaultly</code> with your new project's name where it appears.</p></div>
 
 <!-- ============================================================ -->
 <h2 id="overview">1. What we built</h2>
@@ -111,7 +111,7 @@
   <tr><th>Part</th><th>Technology</th><th>Where</th></tr>
   <tr><td>iPhone app</td><td>Swift + SwiftUI, iOS 17+, MVVM</td><td><code>ios/</code></td></tr>
   <tr><td>Backend</td><td>Supabase (Postgres database + Auth)</td><td><code>supabase/</code></td></tr>
-  <tr><td>Fake backend for development</td><td><code>MockBackend</code> (in-app, in-memory)</td><td><code>ios/FinTech/Core/Services/Mock/</code></td></tr>
+  <tr><td>Fake backend for development</td><td><code>MockBackend</code> (in-app, in-memory)</td><td><code>ios/Vaultly/Core/Services/Mock/</code></td></tr>
   <tr><td>Automation</td><td>GitHub Actions + Dependabot</td><td><code>.github/</code></td></tr>
   <tr><td>Documentation</td><td>Markdown + this page</td><td><code>docs/</code></td></tr>
 </table>
@@ -150,25 +150,25 @@
 <ol class="steps">
   <li>Create the folder: <code>mkdir -p ~/Documents/FinTech</code></li>
   <li>Xcode → <strong>File → New → Project…</strong> → <strong>iOS → App</strong> → Next.</li>
-  <li>Product Name: <code>FinTech</code> · Team: your Apple ID team · Organization Identifier: e.g. <code>com.yourname</code> · Interface: <strong>SwiftUI</strong> · Language: <strong>Swift</strong> · Testing System: <strong>None</strong> for now (we add tests in section 7) · Storage: <strong>None</strong>.</li>
+  <li>Product Name: <code>Vaultly</code> · Team: your Apple ID team · Organization Identifier: e.g. <code>com.yourname</code> · Interface: <strong>SwiftUI</strong> · Language: <strong>Swift</strong> · Testing System: <strong>None</strong> for now (we add tests in section 7) · Storage: <strong>None</strong>.</li>
   <li>Save it <em>inside</em> <code>~/Documents/FinTech</code>. Tick <strong>Create Git repository</strong>.</li>
-  <li>Select the project (blue icon) → target <strong>FinTech</strong> → <strong>General → Minimum Deployments → iOS 17.0</strong>.</li>
+  <li>Select the project (blue icon) → target <strong>Vaultly</strong> → <strong>General → Minimum Deployments → iOS 17.0</strong>.</li>
 </ol>
-<div class="note"><p><strong>Folders appear automatically.</strong> Xcode 16+ projects use <em>synchronized folders</em>: any file you add to the <code>FinTech/</code> folder on disk shows up in Xcode by itself, with no dragging needed. (In the project file this is <code>PBXFileSystemSynchronizedRootGroup</code>.)</p></div>
+<div class="note"><p><strong>Folders appear automatically.</strong> Xcode 16+ projects use <em>synchronized folders</em>: any file you add to the <code>Vaultly/</code> folder on disk shows up in Xcode by itself, with no dragging needed. (In the project file this is <code>PBXFileSystemSynchronizedRootGroup</code>.)</p></div>
 
 <!-- ============================================================ -->
 <h2 id="layout">5. Repository layout (monorepo)</h2>
 <p>We keep the app, database and docs in one repository. Move the Xcode project into an <code>ios/</code> folder (close Xcode first):</p>
 <pre><code>cd ~/Documents/FinTech
 mkdir -p ios docs supabase .github/workflows
-git mv FinTech ios/FinTech
-git mv FinTech.xcodeproj ios/FinTech.xcodeproj</code></pre>
-<p>Then open <code>ios/FinTech.xcodeproj</code>. Final layout:</p>
+git mv Vaultly ios/Vaultly
+git mv Vaultly.xcodeproj ios/Vaultly.xcodeproj</code></pre>
+<p>Then open <code>ios/Vaultly.xcodeproj</code>. Final layout:</p>
 <pre class="tree"><code>FinTech/
 ├── ios/
-│   ├── FinTech.xcodeproj
-│   ├── FinTech/                    app code
-│   │   ├── App/                    FinTechApp, AppState, AppContainer
+│   ├── Vaultly.xcodeproj
+│   ├── Vaultly/                    app code
+│   │   ├── App/                    VaultlyApp, AppState, AppContainer
 │   │   ├── Core/
 │   │   │   ├── Domain/             Money, Models (Account, Transaction, errors)
 │   │   │   ├── Services/           Services.swift (protocols)
@@ -180,7 +180,7 @@ git mv FinTech.xcodeproj ios/FinTech.xcodeproj</code></pre>
 │   │       ├── Dashboard/          DashboardView (+ ViewModel)
 │   │       ├── Accounts/           AccountDetailView (+ ViewModel)
 │   │       └── Transfer/           TransferView (+ ViewModel)
-│   └── FinTechTests/               unit tests
+│   └── VaultlyTests/               unit tests
 ├── supabase/
 │   ├── config.jsonc                local Supabase settings
 │   ├── migrations/                 database changes (SQL), in order
@@ -204,7 +204,7 @@ build/
 .env.*
 *.p12
 *.mobileprovision</code></pre>
-<p>If <code>xcuserdata</code> was already committed, untrack it: <code>git rm -r --cached ios/FinTech.xcodeproj/xcuserdata</code></p>
+<p>If <code>xcuserdata</code> was already committed, untrack it: <code>git rm -r --cached ios/Vaultly.xcodeproj/xcuserdata</code></p>
 
 <!-- ============================================================ -->
 <h2 id="arch">6. App architecture (the pattern)</h2>
@@ -277,9 +277,9 @@ final class DashboardViewModel {
 <!-- ============================================================ -->
 <h2 id="tests-target">7. Unit test target &amp; shared scheme</h2>
 <ol class="steps">
-  <li>Xcode → <strong>File → New → Target… → iOS → Unit Testing Bundle</strong>. Name: <code>FinTechTests</code> · Testing System: <strong>Swift Testing</strong> · Target to be Tested: <strong>FinTech</strong>.</li>
-  <li>Make the scheme shared so CI can see it: <strong>Product → Scheme → Manage Schemes…</strong> → tick <strong>Shared</strong> next to <code>FinTech</code>. This creates <code>FinTech.xcodeproj/xcshareddata/xcschemes/FinTech.xcscheme</code>; commit it.</li>
-  <li>Check that <strong>Product → Scheme → Edit Scheme → Test</strong> lists <code>FinTechTests</code>.</li>
+  <li>Xcode → <strong>File → New → Target… → iOS → Unit Testing Bundle</strong>. Name: <code>VaultlyTests</code> · Testing System: <strong>Swift Testing</strong> · Target to be Tested: <strong>Vaultly</strong>.</li>
+  <li>Make the scheme shared so CI can see it: <strong>Product → Scheme → Manage Schemes…</strong> → tick <strong>Shared</strong> next to <code>Vaultly</code>. This creates <code>Vaultly.xcodeproj/xcshareddata/xcschemes/Vaultly.xcscheme</code>; commit it.</li>
+  <li>Check that <strong>Product → Scheme → Edit Scheme → Test</strong> lists <code>VaultlyTests</code>.</li>
 </ol>
 
 <!-- ============================================================ -->
@@ -289,7 +289,7 @@ supabase init</code></pre>
 <p>This creates <code>supabase/config.jsonc</code> (newer CLI) or <code>config.toml</code> (older CLI). In it we changed:</p>
 <table>
   <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
-  <tr><td><code>project_id</code></td><td><code>"fintech"</code></td><td>Name of the local stack</td></tr>
+  <tr><td><code>project_id</code></td><td><code>"vaultly"</code></td><td>Name of the local stack</td></tr>
   <tr><td><code>minimum_password_length</code></td><td><code>8</code></td><td>Stronger passwords</td></tr>
   <tr><td><code>password_requirements</code></td><td><code>"letters_digits"</code></td><td>Must mix letters and numbers</td></tr>
   <tr><td><code>enable_confirmations</code> (email)</td><td><code>true</code></td><td>Users must confirm their email</td></tr>
@@ -312,8 +312,8 @@ supabase init</code></pre>
 <ol class="steps">
   <li>Xcode → <strong>File → Add Package Dependencies…</strong></li>
   <li>Paste <code>https://github.com/supabase/supabase-swift</code> → Dependency Rule: <strong>Up to Next Major</strong> from <code>2.55.8</code> → Add Package.</li>
-  <li>Choose the product <strong>Supabase</strong> → add it to target <strong>FinTech</strong>.</li>
-  <li>Commit <code>ios/FinTech.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved</code> so everyone gets the same versions.</li>
+  <li>Choose the product <strong>Supabase</strong> → add it to target <strong>Vaultly</strong>.</li>
+  <li>Commit <code>ios/Vaultly.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved</code> so everyone gets the same versions.</li>
   <li>Create <code>Core/Services/Supabase/SupabaseConfig.swift</code> holding <code>url</code> and <code>anonKey</code>, empty until you have a project.</li>
 </ol>
 <div class="warn"><p>Version 2.55.8 needs Swift tools 6.1. Xcode 16.4 (Swift 6.1.2) is fine. The first package download can take several minutes on a slow connection.</p></div>
@@ -410,7 +410,7 @@ jobs:
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
       - name: Build and run unit tests
         run: |
-          xcodebuild test -project FinTech.xcodeproj -scheme FinTech \
+          xcodebuild test -project Vaultly.xcodeproj -scheme Vaultly \
             -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO
@@ -507,7 +507,7 @@ updates:
 <!-- ============================================================ -->
 <h2 id="supabase-hosted">13. Hosted Supabase project <span class="pill">do when ready</span></h2>
 <ol class="steps">
-  <li><a href="https://supabase.com">supabase.com</a> → Start your project → sign in with GitHub → <strong>New project</strong>. Name <code>fintech</code>, region near your users (e.g. Mumbai or Singapore). Set a strong <strong>database password</strong> and save it.</li>
+  <li><a href="https://supabase.com">supabase.com</a> → Start your project → sign in with GitHub → <strong>New project</strong>. Name <code>vaultly</code>, region near your users (e.g. Mumbai or Singapore). Set a strong <strong>database password</strong> and save it.</li>
   <li><strong>Create the tables</strong>, either way:
     <ul>
       <li><em>Via GitHub:</em> add repo secrets <code>SUPABASE_ACCESS_TOKEN</code> (supabase.com → avatar → Access Tokens), <code>SUPABASE_DB_PASSWORD</code> and <code>SUPABASE_PROJECT_ID</code> (the <code>xxxx</code> in <code>https://xxxx.supabase.co</code>), then Actions → Supabase Deploy → Run workflow.</li>
@@ -536,8 +536,8 @@ updates:
 <h2 id="trouble">15. Troubleshooting</h2>
 <table>
   <tr><th>Problem</th><th>Cause</th><th>Fix</th></tr>
-  <tr><td>New files not showing in Xcode or Finder</td><td>They're on another branch or in a worktree</td><td><code>git fetch &amp;&amp; git switch &lt;branch&gt;</code>, then reopen <code>ios/FinTech.xcodeproj</code></td></tr>
-  <tr><td>Xcode shows an empty old project</td><td>The project moved into <code>ios/</code></td><td>Open <code>ios/FinTech.xcodeproj</code></td></tr>
+  <tr><td>New files not showing in Xcode or Finder</td><td>They're on another branch or in a worktree</td><td><code>git fetch &amp;&amp; git switch &lt;branch&gt;</code>, then reopen <code>ios/Vaultly.xcodeproj</code></td></tr>
+  <tr><td>Xcode shows an empty old project</td><td>The project moved into <code>ios/</code></td><td>Open <code>ios/Vaultly.xcodeproj</code></td></tr>
   <tr><td><code>gh</code>: permission denied on <code>~/.config</code></td><td>Folder owned by root</td><td><code>sudo chown -R "$(whoami)":staff ~/.config</code></td></tr>
   <tr><td>Push rejected: "refusing to allow an OAuth App to create or update workflow"</td><td>Login lacks the workflow permission</td><td><code>gh auth refresh -h github.com -s workflow</code></td></tr>
   <tr><td>"Name already exists on this account"</td><td>A repo with that name already exists</td><td>Use <code>git remote add origin …</code> + <code>git push</code> (section 11.3)</td></tr>
@@ -557,7 +557,7 @@ updates:
   <li>Add <code>.gitignore</code>; untrack <code>xcuserdata</code></li>
   <li>Create the folders <code>App/</code>, <code>Core/Domain</code>, <code>Core/Services/Mock</code>, <code>Core/Security</code>, <code>Features/…</code></li>
   <li>Write the protocols, <code>MockBackend</code>, <code>AppContainer</code>, <code>AppState</code> and the screens</li>
-  <li>Add the <code>FinTechTests</code> target; share the scheme</li>
+  <li>Add the <code>VaultlyTests</code> target; share the scheme</li>
   <li>Run <code>supabase init</code>; tighten the auth settings; write the migration and pgTAP tests</li>
   <li>Add the <code>supabase-swift</code> package; add <code>SupabaseConfig.swift</code> + <code>SupabaseBackend.swift</code></li>
   <li>Add the workflow files + <code>dependabot.yml</code></li>
@@ -567,7 +567,7 @@ updates:
   <li>Create the GitHub repo and push; check the Actions tab is green</li>
   <li>When ready: create the Supabase project, deploy migrations, set auth settings, paste the URL + key</li>
 </ul>
-<p style="color:var(--muted);font-size:14px;margin-top:40px">FinTech project · setup guide · last updated 10 Dec 2026</p>
+<p style="color:var(--muted);font-size:14px;margin-top:40px">Vaultly project · setup guide · last updated 10 Dec 2026</p>
 </main>
 </div>
 <script>

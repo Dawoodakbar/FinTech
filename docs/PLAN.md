@@ -1,17 +1,19 @@
-# FinTech — Project Plan
+# Vaultly — Project Plan
 
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
 >
 > **Where we are (11 Dec 2026):** Phase 0 is on `main`. Phases 1, 2 and 3 are finished and tested on the mock
 > (59 iOS unit tests + 28 database tests), but they're still on feature branches, not merged yet.
+> **Phase 4.1 (Face ID app lock)** is done on `feature/phase-4-app-lock` (76 iOS tests).
+> The app is now called **Vaultly** (`feature/rename-vaultly`).
 > The app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
 > until then it keeps using the mock.
 >
 > **Your next steps:**
 > 1. [Merge Phases 1 → 2 → 3 into `main`](#merging-the-phase-branches-in-order) and turn on branch protection.
 > 2. [Create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes) and run the real-backend checklist in TESTING.md.
-> 3. Start [Phase 4](#phase-4--security-hardening) (Face ID app lock first).
+> 3. Test Phase 4.1 with TESTING.md section 25, then we continue with [Phase 4.2](#phase-4--security-hardening) (app PIN).
 
 ---
 
@@ -55,11 +57,11 @@ Testing instructions live in **[TESTING.md](TESTING.md)**.
 ### Repository layout
 
 ```
-FinTech/
-├── ios/                          ← open ios/FinTech.xcodeproj in Xcode
-│   ├── FinTech/                  ← app source code
+FinTech/  (repo folder — name unchanged)
+├── ios/                          ← open ios/Vaultly.xcodeproj in Xcode
+│   ├── Vaultly/                  ← app source code
 │   │   ├── App/                  ← app entry point, global state, dependency container
-│   │   │   ├── FinTechApp.swift      (starts the app, shows Login or Dashboard)
+│   │   │   ├── VaultlyApp.swift      (starts the app, shows Login or Dashboard)
 │   │   │   ├── AppState.swift        (who is signed in)
 │   │   │   └── AppContainer.swift    (chooses Mock or Supabase backend — ONE place)
 │   │   ├── Core/                 ← shared building blocks, no UI
@@ -74,7 +76,7 @@ FinTech/
 │   │       ├── Accounts/             (AccountDetailView, TransactionFilter, TransactionDetailView)
 │   │       ├── Payees/               (PayeesView, AddPayeeView, PayPayeeView)
 │   │       └── Transfer/             (TransferView + ViewModel)
-│   └── FinTechTests/             ← unit tests (run with ⌘U in Xcode)
+│   └── VaultlyTests/             ← unit tests (run with ⌘U in Xcode)
 ├── supabase/
 │   ├── config.jsonc              ← local Supabase settings (created by `supabase init`)
 │   ├── migrations/               ← database changes, as numbered SQL files
@@ -106,7 +108,7 @@ We use **MVVM + Services (protocol-based dependency injection)**. Every new feat
 | **AppContainer** | Picks which implementation to use | The only place that knows Mock vs Supabase | `AppContainer.live` |
 
 **Why this pattern:**
-- **Testable:** ViewModels take a protocol, so tests pass in a fast mock (see `FinTechTests/`).
+- **Testable:** ViewModels take a protocol, so tests pass in a fast mock (see `VaultlyTests/`).
 - **Swappable:** switching Mock → Supabase is a one-line change.
 - **Readable:** every feature looks the same, so you always know where code goes.
 
@@ -117,7 +119,7 @@ We use **MVVM + Services (protocol-based dependency injection)**. Every new feat
 3. **Mock:** implement it in `MockBackend` with fake data.
 4. **ViewModel:** add `Features/Payees/PayeesViewModel` (state + calls the service).
 5. **View:** add `Features/Payees/PayeesView` (UI only).
-6. **Tests:** add `FinTechTests/PayeesViewModelTests.swift`.
+6. **Tests:** add `VaultlyTests/PayeesViewModelTests.swift`.
 7. **Database:** add a new migration in `supabase/migrations/` (table + RLS policies) and a pgTAP test.
 8. **Real backend:** implement it in `SupabaseBackend`.
 
@@ -152,7 +154,7 @@ You do these steps yourself, because they involve your accounts and secrets.
 
 **Step 1: Create the project**
 1. Go to <https://supabase.com> → **Start your project** → sign in with GitHub.
-2. Click **New project**. Name it `fintech` and pick the region closest to your users (e.g. *Mumbai* or *Singapore* for Pakistan).
+2. Click **New project**. Name it `vaultly` and pick the region closest to your users (e.g. *Mumbai* or *Singapore* for Pakistan).
 3. Set a strong **database password** and save it in your password manager.
 4. Wait about 2 minutes for it to finish setting up.
 
@@ -174,7 +176,7 @@ Check it worked: Supabase → **Table Editor** should list `profiles`, `accounts
 
 **Step 4: Connect the app**
 1. Supabase → **Project Settings → API** (or the **Connect** button). Copy the **Project URL** and the **anon / publishable** key.
-2. In Xcode, open `ios/FinTech/Core/Services/Supabase/SupabaseConfig.swift` and paste them:
+2. In Xcode, open `ios/Vaultly/Core/Services/Supabase/SupabaseConfig.swift` and paste them:
    ```swift
    static let url = "https://xxxx.supabase.co"
    static let anonKey = "eyJ...or sb_publishable_..."
@@ -205,8 +207,9 @@ To switch back to the mock at any time, add the launch argument `-useMockBackend
 - ✅ Privacy cover hides balances in the app switcher
 - ✅ Password cleared from memory after login
 - ✅ Transfer needs a confirmation step
-- ⬜ Face ID / Touch ID to unlock the app and confirm transfers [P4]
-- ⬜ Auto-lock after 5 minutes in the background [P4]
+- ✅ Face ID / Touch ID to unlock the app (phone passcode as fallback; 5 failed tries → signed out)
+- ⬜ Face ID / Touch ID to confirm transfers [P4.3]
+- ✅ Auto-lock after 5 minutes in the background
 - ⬜ Certificate pinning for Supabase [P4]
 - ⬜ Jailbreak detection (basic), no sensitive data in logs [P4]
 
@@ -240,7 +243,7 @@ Each phase ends with something you can **run and test**. Details on how to test 
 - [x] **Account detail**: transaction history
 - [x] **Transfer** between own accounts (with confirmation + idempotency)
 - [x] Supabase schema: profiles, accounts, double-entry ledger, RLS, `transfer_funds()`
-- [x] 18 iOS unit tests + 15 database tests
+- [x] 18 iOS unit tests + 13 database tests
 - [x] CI workflows for iOS and Supabase
 
 ### Phase 1 — Real authentication (code done, waiting on your Supabase project)
@@ -286,7 +289,7 @@ Done in small steps, each on its own branch and pull request. The first three ne
 | **4.5 Audit log + sessions** | `feature/phase-4-audit` | `audit_log` table written by the database for sign-in, payee added/removed, payments, 2FA changes. "Security activity" screen. "Sign out everywhere" | pgTAP: clients can't edit or delete the log; iOS tests for the screen |
 | **4.6 Hardening** | `feature/phase-4-hardening` | Limit `lookup_account` to e.g. 10 lookups per hour (stops number scanning); certificate pinning for Supabase; basic jailbreak check; no sensitive data in logs | pgTAP for the rate limit; manual checklist |
 
-- [ ] 4.1 Face ID / Touch ID app lock + auto-lock after 5 minutes
+- [x] 4.1 Face ID / Touch ID app lock + auto-lock after 5 minutes (`AppLock`, `BiometricService`, `LockView`; 17 tests)
 - [ ] 4.2 App PIN as fallback
 - [ ] 4.3 Face ID / PIN to confirm payments and new payees
 - [ ] 4.4 Two-factor authentication (TOTP) via Supabase MFA
@@ -345,6 +348,7 @@ The phase branches are **stacked**: Phase 2 was built on top of Phase 1, and Pha
 2. **Phase 1:** GitHub → **Pull requests → New pull request** → base: `main`, compare: `feature/phase-1-auth` → **Create pull request**. Wait for the checks (iOS CI, Supabase CI) to turn green ✅ → **Merge pull request** → **Create a merge commit**.
 3. **Phase 2:** new pull request, base `main`, compare `feature/phase-2-history`. Now it only shows the Phase 2 changes. Wait for green → merge.
 4. **Phase 3:** the same with `feature/phase-3-payees`.
+   Then the same for **`feature/rename-vaultly`** (the new name), and then **`feature/phase-4-app-lock`** (Face ID lock). Each one is built on the one before, so keep this order.
 5. **Update your Mac:**
    ```bash
    git switch main && git pull
