@@ -3,18 +3,14 @@
 > **What we're building:** a secure mobile banking app for iPhone.
 > **iOS app:** Swift + SwiftUI · **Backend:** Supabase (Postgres + Auth) · **CI/CD:** GitHub Actions
 >
-> **Where we are (11 Dec 2026):** Phase 0 is on `main`. Phases 1, 2 and 3 are finished and tested on the mock
-> (59 iOS unit tests + 28 database tests), but they're still on feature branches, not merged yet.
-> **Phase 4.1 (Face ID app lock)** is done on `feature/phase-4-app-lock` (76 iOS tests).
-> **Phase 4.2 (app PIN)** is done on `feature/phase-4-pin` (101 iOS tests).
-> The app is now called **Vaultly** (`feature/rename-vaultly`).
-> The app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
-> until then it keeps using the mock.
+> **Where we are (15 Dec 2026):** Phases 0–3, the rename to **Vaultly**, Phase 4.1 (Face ID lock) and Phase 4.2
+> (app PIN) are all merged into `main` (101 iOS tests + 28 database tests). The app still runs on the mock backend:
+> it talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`.
 >
-> **Your next steps:**
-> 1. [Merge Phases 1 → 2 → 3 into `main`](#merging-the-phase-branches-in-order) and turn on branch protection.
-> 2. [Create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes) and run the real-backend checklist in TESTING.md.
-> 3. Test the lock with TESTING.md sections 25 and 26, then we continue with [Phase 4.3](#phase-4--security-hardening) (confirm payments).
+> **Your next steps** (full list: [User flow and build order](#user-flow-and-build-order)):
+> 1. [Create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes) and run the real-backend checklist in TESTING.md.
+> 2. Test the lock with TESTING.md sections 25 and 26.
+> 3. [Phase 4.3](#phase-4--security-hardening): confirm payments with Face ID or PIN.
 
 ---
 
@@ -312,6 +308,62 @@ Done in small steps, each on its own branch and pull request. The first three ne
 - [ ] Privacy policy, App Store privacy labels
 
 **Out of scope** (needs a licensed banking partner): real card issuing, real bank rails (IBFT/RAAST/SWIFT), real KYC. We'll put mocks behind protocols so a partner can be plugged in later.
+
+### User flow and build order
+
+The flow the app is heading for. It's based on a common fintech user-flow chart, with three fixes:
+**new** users (not returning ones) go through the identity check, returning users **unlock** before Home,
+and the identity check can be **pending or rejected**.
+
+```mermaid
+flowchart TD
+    Open([Open app]) --> Splash[Splash] --> Signed{Signed in?}
+    Signed -- Yes --> Unlock[Face ID / PIN] --> Home
+    Signed -- No --> Onboard[Onboarding, first launch only] --> Existing{Existing user?}
+    Existing -- Yes --> Login[Log in] --> Home
+    Existing -- No --> Register --> KYC[Verify identity]
+    KYC -- Approved --> Fund[Add money source] --> Home
+    KYC -- Pending or rejected --> Wait[Status screen: can look, can't pay]
+    Home[[Home tab]] --- Activity[[Activity tab]]
+    Home --- Send[[Send tab]]
+    Home --- Profile[[Profile tab]]
+    Send --> Recipient[Choose recipient] --> Amount[Enter amount] --> Confirm[Confirm with Face ID / PIN] --> Receipt
+    Profile --> Logout([Log out])
+```
+
+| Part of the flow | Status |
+|---|---|
+| Register, log in, log out | ✅ built (mock; real Supabase not connected yet) |
+| Home: balances and accounts | ✅ built |
+| Send money: recipient, amount, confirm, receipt | ✅ built; Face ID / PIN at confirm is 4.3 |
+| Activity | 🟡 history, search and receipts; statements are Phase 5 |
+| Security and PIN | 🟡 on the dashboard; moves to Profile in F1 |
+| Cards, notifications, spending insights | ⬜ Phase 5 |
+| Tab bar, Profile, settings | ⬜ F1 |
+| Splash, onboarding, identity check | ⬜ F2 |
+| Funding sources and deposits | ⬜ F3 |
+| Bills, budgets, alerts | ⬜ Phase 5 |
+| Rewards, cashback, offers, referrals | not planned: a lot of work, little to learn |
+
+**Build order**
+
+| # | What | Branch |
+|---|---|---|
+| 1 | Connect the real Supabase project | — |
+| 2 | 4.3 Confirm payments and new payees | `feature/phase-4-confirm` |
+| 3 | **F1** Tab bar (Home, Activity, Send, Profile); move Security to Profile | `feature/flow-tabs` |
+| 4 | **F2** Splash, onboarding, identity check with pending / approved / rejected | `feature/flow-onboarding` |
+| 5 | **F3** Funding sources and deposits | `feature/flow-funding` |
+| 6 | 4.4 – 4.6 Two-factor login, audit log, hardening | see Phase 4 |
+| 7 | Phase 5: insights, budgets, notifications, cards, bills, statements | |
+| 8 | Phase 6: release | |
+
+**Rules for the new parts**
+- Real identity checks, bank linking and cards need licensed partners. Build them as **simulated** providers
+  behind a protocol (like `BiometricService`), so a real one could be swapped in later.
+- "Only verified customers can pay" is enforced **in the database**, not just by hiding a button.
+- A deposit is a ledger transaction created by a database function; the app can never write a balance.
+- Each step keeps the usual rule: its own branch, tests, and a green pull request.
 
 ## 8. How we work together
 
