@@ -31,7 +31,9 @@ final class AppState {
         guard phase == .launching else { return }
         if let session = await container.auth.restoreSession() {
             phase = .signedIn(session)
+            lock.setOwner(session.email)
             lock.lockAtLaunch()               // reopening the app: prove it's you
+            await signOutIfTooManyFailures()
         } else {
             phase = .signedOut
         }
@@ -39,6 +41,7 @@ final class AppState {
 
     func didSignIn(_ session: UserSession) {
         lock.didSignInWithPassword()
+        lock.setOwner(session.email)
         phase = .signedIn(session)
     }
 
@@ -51,6 +54,16 @@ final class AppState {
     /// Face ID prompt from the lock screen. Too many failures → signed out.
     func unlock() async {
         await lock.unlock()
+        await signOutIfTooManyFailures()
+    }
+
+    /// PIN pad on the lock screen.
+    func unlock(pin: String) async {
+        lock.unlock(pin: pin)
+        await signOutIfTooManyFailures()
+    }
+
+    func signOutIfTooManyFailures() async {
         if lock.mustSignOut { await signOut() }
     }
 }
@@ -60,7 +73,9 @@ extension AppState {
     /// For SwiftUI previews: an app state that is already signed in (or signed out), with instant mock data.
     static func preview(signedIn: Bool = true, locked: Bool = false) -> AppState {
         let container = AppContainer.preview(signedIn: signedIn)
-        let lock = AppLock(biometrics: container.biometrics, defaults: UserDefaults(suiteName: "preview") ?? .standard)
+        let lock = AppLock(biometrics: container.biometrics, defaults: UserDefaults(suiteName: "preview") ?? .standard,
+                           pins: PINVault(store: InMemorySecretStore(), rounds: 10))
+        if signedIn { lock.setOwner(PreviewData.session.email) }
         let state = AppState(container: container, lock: lock)
         state.phase = signedIn ? .signedIn(PreviewData.session) : .signedOut
         if locked { lock.lock() }

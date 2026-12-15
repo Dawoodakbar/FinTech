@@ -25,7 +25,7 @@ cd ios && xcodebuild test -project Vaultly.xcodeproj -scheme Vaultly -destinatio
 ```
 Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "iPhone 17" simulators with different iOS versions.
 
-### What's covered (76 tests in `ios/VaultlyTests/`)
+### What's covered (101 tests in `ios/VaultlyTests/`)
 
 | File | Phase | Checks |
 |---|---|---|
@@ -37,6 +37,7 @@ Expected: `** TEST SUCCEEDED **`. You need `OS=27.0` because you have several "i
 | `PayeeBackendTests` | 3 | Name masking ("Ayesha Khan" → "A***** K***"); account-number checks; look up / add / delete payees; can't add yourself or the same payee twice; nickname 1–40 characters; payees are private per customer; paying moves money to the other customer; **same key never pays twice**; no overdraft; **per-transfer limit is exactly Rs 500,000**; **daily limit adds up all payments today**; own-account transfers have no limit |
 | `PayeeViewModelTests` | 3 | Payee list + delete; Add payee must verify before saving; changing the number means verify again; friendly "not found" message; Pay screen checks limits and balance as you type; receipt content; **if the reply is lost and you tap Send again, you're charged only once**; a second payment is a new payment |
 | `AppLockTests` | 4.1 | Reopening with a saved session is locked; password sign-in isn't; locks only after 5 minutes away (tested at 30 s, 4 min 59 s, exactly 5 min, 1 h); no lock on a phone without a passcode; the on/off switch is remembered; Face ID unlocks; closing the prompt isn't a failed try; "4 tries left"; **5 failures sign you out**; sign-out clears the lock. Uses a fake Face ID and a fake clock, so no real prompt and no waiting |
+| `PINTests` | 4.2 | PIN stored only as a salted hash; wrong PIN counts; **5 failures sign you out**, even after a restart; sign-out removes the PIN; another customer never inherits it; create/change/remove; which Face ID errors count |
 | `TestBanking` | — | Not a test. A helper that wraps the mock and can make chosen calls fail (offline, lost reply) |
 
 ### Reading the results
@@ -209,6 +210,19 @@ To answer a Face ID prompt: **Features → Face ID → Matching Face** (unlocks)
 - [ ] **25.9** With Face ID **not** enrolled (Features → Face ID → untick Enrolled) the Security section says to set up Face ID or a passcode, and the app never locks.
 
 On a **real iPhone** the lock also opens when you reopen the app after it was closed, as long as you were signed in to real Supabase (the mock forgets your session when the app closes).
+
+## B1d. Phase 4.2 — app PIN (mock, no setup needed)
+
+Keep Face ID enrolled (Features → Face ID → Enrolled).
+
+### 26. Vaultly PIN
+- [ ] **26.1** Dashboard → Security → **Set up a Vaultly PIN** → try `123456` → "too easy to guess".
+- [ ] **26.2** Enter `482913`, then a different PIN → "didn't match", start again. Enter `482913` twice → the sheet closes and **Change PIN** / **Remove PIN** appear.
+- [ ] **26.3** **Lock now** → Face ID opens → Non-matching Face → **Not now** → the number pad is on the lock screen.
+- [ ] **26.4** Type a wrong PIN → "Wrong PIN. 4 tries left." Type `482913` → unlocked.
+- [ ] **26.5** **Change PIN** → it asks for the current PIN first. **Remove PIN** → also asks for it.
+- [ ] **26.6** Lock now → 5 wrong PINs → you're signed out. Sign in again → the PIN is gone.
+- [ ] **26.7** Set a PIN again, then untick Face ID **Enrolled** → Lock now → only the number pad, no Face ID button.
 
 ## B2. Phase 1 — testing against real Supabase
 

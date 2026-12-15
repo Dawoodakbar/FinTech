@@ -6,6 +6,7 @@
 > **Where we are (11 Dec 2026):** Phase 0 is on `main`. Phases 1, 2 and 3 are finished and tested on the mock
 > (59 iOS unit tests + 28 database tests), but they're still on feature branches, not merged yet.
 > **Phase 4.1 (Face ID app lock)** is done on `feature/phase-4-app-lock` (76 iOS tests).
+> **Phase 4.2 (app PIN)** is done on `feature/phase-4-pin` (101 iOS tests).
 > The app is now called **Vaultly** (`feature/rename-vaultly`).
 > The app talks to real Supabase as soon as you paste your project URL + key into `SupabaseConfig.swift`;
 > until then it keeps using the mock.
@@ -13,7 +14,7 @@
 > **Your next steps:**
 > 1. [Merge Phases 1 → 2 → 3 into `main`](#merging-the-phase-branches-in-order) and turn on branch protection.
 > 2. [Create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes) and run the real-backend checklist in TESTING.md.
-> 3. Test Phase 4.1 with TESTING.md section 25, then we continue with [Phase 4.2](#phase-4--security-hardening) (app PIN).
+> 3. Test the lock with TESTING.md sections 25 and 26, then we continue with [Phase 4.3](#phase-4--security-hardening) (confirm payments).
 
 ---
 
@@ -207,7 +208,8 @@ To switch back to the mock at any time, add the launch argument `-useMockBackend
 - ✅ Privacy cover hides balances in the app switcher
 - ✅ Password cleared from memory after login
 - ✅ Transfer needs a confirmation step
-- ✅ Face ID / Touch ID to unlock the app (phone passcode as fallback; 5 failed tries → signed out)
+- ✅ Face ID / Touch ID to unlock the app (Vaultly PIN as fallback, or the phone passcode if no PIN is set; 5 failed tries → signed out)
+- ✅ PIN stored only as a salted PBKDF2 hash in the Keychain (this device only)
 - ⬜ Face ID / Touch ID to confirm transfers [P4.3]
 - ✅ Auto-lock after 5 minutes in the background
 - ⬜ Certificate pinning for Supabase [P4]
@@ -290,7 +292,7 @@ Done in small steps, each on its own branch and pull request. The first three ne
 | **4.6 Hardening** | `feature/phase-4-hardening` | Limit `lookup_account` to e.g. 10 lookups per hour (stops number scanning); certificate pinning for Supabase; basic jailbreak check; no sensitive data in logs | pgTAP for the rate limit; manual checklist |
 
 - [x] 4.1 Face ID / Touch ID app lock + auto-lock after 5 minutes (`AppLock`, `BiometricService`, `LockView`; 17 tests)
-- [ ] 4.2 App PIN as fallback
+- [x] 4.2 App PIN, replacing the phone passcode as fallback (`PINVault`, `PINPad`, `PINSetupView`; 25 tests). Signing out removes the PIN
 - [ ] 4.3 Face ID / PIN to confirm payments and new payees
 - [ ] 4.4 Two-factor authentication (TOTP) via Supabase MFA
 - [ ] 4.5 Audit log; device/session list with "sign out everywhere"
@@ -348,7 +350,7 @@ The phase branches are **stacked**: Phase 2 was built on top of Phase 1, and Pha
 2. **Phase 1:** GitHub → **Pull requests → New pull request** → base: `main`, compare: `feature/phase-1-auth` → **Create pull request**. Wait for the checks (iOS CI, Supabase CI) to turn green ✅ → **Merge pull request** → **Create a merge commit**.
 3. **Phase 2:** new pull request, base `main`, compare `feature/phase-2-history`. Now it only shows the Phase 2 changes. Wait for green → merge.
 4. **Phase 3:** the same with `feature/phase-3-payees`.
-   Then the same for **`feature/rename-vaultly`** (the new name), and then **`feature/phase-4-app-lock`** (Face ID lock). Each one is built on the one before, so keep this order.
+   Then the same for **`feature/rename-vaultly`** (the new name), then **`feature/phase-4-app-lock`** (Face ID lock), and then **`feature/phase-4-pin`** (app PIN). Each one is built on the one before, so keep this order.
 5. **Update your Mac:**
    ```bash
    git switch main && git pull

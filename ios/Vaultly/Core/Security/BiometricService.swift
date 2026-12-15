@@ -19,6 +19,13 @@ enum BiometryKind: Equatable, Sendable {
         }
     }
 
+    var isBiometric: Bool {
+        switch self {
+        case .faceID, .touchID, .opticID: true
+        case .passcode, .none: false
+        }
+    }
+
     var symbol: String {
         switch self {
         case .faceID: "faceid"
@@ -43,48 +50,59 @@ enum UnlockError: Error, Equatable {
 protocol BiometricService: Sendable {
     /// What this phone offers right now.
     func availability() -> BiometryKind
-    /// Shows the Face ID / Touch ID prompt, with the phone passcode as fallback.
+    /// Shows the Face ID / Touch ID prompt. With `allowPasscode`, the phone passcode is the fallback;
+    /// without it (the user has a Vaultly PIN) only the face or finger counts.
     /// Returns normally when it's the owner; throws `UnlockError` otherwise.
-    func authenticate(reason: String) async throws
+    func authenticate(reason: String, allowPasscode: Bool) async throws
 }
 
 struct LocalBiometricService: BiometricService {
     func availability() -> BiometryKind {
         let context = LAContext()
         var error: NSError?
-        // `.deviceOwnerAuthentication` = Face ID / Touch ID, OR the phone passcode.
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return .none }
-        switch context.biometryType {
-        case .faceID: return .faceID
-        case .touchID: return .touchID
-        case .opticID: return .opticID
-        default: return .passcode
+        // Only report Face ID / Touch ID when a face or finger is really enrolled.
+        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
+            switch context.biometryType {
+            case .faceID: return .faceID
+            case .touchID: return .touchID
+            case .opticID: return .opticID
+            default: break
+            }
         }
+        // `.deviceOwnerAuthentication` = biometrics OR the phone passcode.
+        return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) ? .passcode : .none
     }
 
-    func authenticate(reason: String) async throws {
+    func authenticate(reason: String, allowPasscode: Bool) async throws {
+        let policy: LAPolicy = allowPasscode ? .deviceOwnerAuthentication : .deviceOwnerAuthenticationWithBiometrics
         let context = LAContext()
         context.localizedCancelTitle = "Not now"
+        if !allowPasscode { context.localizedFallbackTitle = "Use Vaultly PIN" }
         var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+        guard context.canEvaluatePolicy(policy, error: &error) else {
             throw UnlockError.notAvailable
         }
         do {
-            let ok = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+            let ok = try await context.evaluatePolicy(policy, localizedReason: reason)
             if !ok { throw UnlockError.failed }
         } catch let laError as LAError {
-            switch laError.code {
-            case .authenticationFailed:
-                // The only real "wrong face / wrong passcode". Counts toward the 5-try limit.
-                throw UnlockError.failed
-            case .passcodeNotSet, .biometryNotEnrolled, .biometryNotAvailable:
-                throw UnlockError.notAvailable
-            default:
-                // Cancelled by the user or the system, or a hiccup such as "UI activation timed out"
-                // (seen when the prompt opens while the screen is still changing). The app stays
-                // locked and the Unlock button works, but it isn't counted as a failed try.
-                throw UnlockError.cancelled
-            }
+            throw Self.unlockError(for: laError.code)
+        }
+    }
+
+    /// Which of Apple's error codes count as what.
+    static func unlockError(for code: LAError.Code) -> UnlockError {
+        switch code {
+        case .authenticationFailed:
+            // The only real "wrong face / wrong passcode". Counts toward the 5-try limit.
+            .failed
+        case .passcodeNotSet, .biometryNotEnrolled, .biometryNotAvailable, .biometryLockout:
+            .notAvailable
+        default:
+            // Cancelled by the user or the system, or a hiccup such as "UI activation timed out"
+            // (seen when the prompt opens while the screen is still changing). The app stays
+            // locked, but it isn't counted as a failed try.
+            .cancelled
         }
     }
 }
@@ -96,7 +114,7 @@ struct PreviewBiometrics: BiometricService {
     var succeeds = true
 
     func availability() -> BiometryKind { kind }
-    func authenticate(reason: String) async throws {
+    func authenticate(reason: String, allowPasscode: Bool) async throws {
         if !succeeds { throw UnlockError.failed }
     }
 }

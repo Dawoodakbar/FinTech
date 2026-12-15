@@ -8,15 +8,15 @@ struct LockView: View {
 
     var body: some View {
         let lock = appState.lock
-        VStack(spacing: 24) {
-            Spacer()
+        VStack(spacing: 16) {
+            Spacer(minLength: 0)
             Image(systemName: "lock.shield.fill")
-                .font(.system(size: 64))
+                .font(.system(size: lock.hasPIN ? 40 : 64))
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text("Vaultly is locked").font(.title2.bold())
-                Text("Unlock to see your accounts.")
+                Text(lock.hasPIN ? "Enter your Vaultly PIN." : "Unlock to see your accounts.")
                     .foregroundStyle(.secondary)
             }
             if let error = lock.errorMessage {
@@ -26,16 +26,21 @@ struct LockView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
-            Spacer()
-            Button {
-                Task { await appState.unlock() }
-            } label: {
-                Label("Unlock with \(lock.kind.name)", systemImage: lock.kind.symbol)
-                    .frame(maxWidth: .infinity)
+            if lock.hasPIN {
+                PINPad { pin in Task { await appState.unlock(pin: pin) } }
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(lock.isUnlocking)
+            Spacer(minLength: 0)
+            if !lock.hasPIN || lock.kind.isBiometric {
+                Button {
+                    Task { await appState.unlock() }
+                } label: {
+                    Label("Unlock with \(lock.kind.name)", systemImage: lock.kind.symbol)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(lock.isUnlocking)
+            }
 
             Button("Sign out", role: .destructive) {
                 Task { await appState.signOut() }
@@ -59,33 +64,44 @@ struct LockView: View {
     @State private var returningFromBackground = false
 }
 
-/// "Security" section on the dashboard: turn the app lock on or off.
+/// "Security" section on the dashboard: the app lock switch and the Vaultly PIN.
 struct AppLockSettingsSection: View {
     @Bindable var lock: AppLock
+    @State private var pinSetup: PINSetupModel?
 
     var body: some View {
         let kind = lock.kind
+        let canUnlock = kind != .none || lock.hasPIN
+        let method = kind.isBiometric ? kind.name : (lock.hasPIN ? "PIN" : "Passcode")
         Section {
-            if kind == .none {
-                Label("Set up Face ID or a passcode in the iPhone Settings app to lock Vaultly.",
-                      systemImage: "exclamationmark.shield")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else {
+            if canUnlock {
                 Toggle(isOn: $lock.isEnabled) {
-                    Label("Lock with \(kind.name)", systemImage: kind.symbol)
+                    Label("Lock with \(method)", systemImage: kind.isBiometric ? kind.symbol : "lock.fill")
                 }
                 if lock.isEnabled {
                     Button("Lock now", systemImage: "lock") { lock.lock() }
                 }
             }
+            if lock.hasPIN {
+                Button("Change PIN", systemImage: "circle.grid.3x3") { open(.change) }
+                Button("Remove PIN", systemImage: "trash", role: .destructive) { open(.remove) }
+            } else {
+                Button("Set up a Vaultly PIN", systemImage: "circle.grid.3x3") { open(.create) }
+            }
         } header: {
             Text("Security")
         } footer: {
-            if kind != .none {
-                Text("Vaultly asks for \(kind.name) when you open it and after 5 minutes in the background.")
+            if canUnlock {
+                Text("Vaultly asks for \(method) when you open it and after 5 minutes in the background.")
+            } else {
+                Text("Set up a PIN to lock Vaultly. This phone has no Face ID or passcode.")
             }
         }
+        .sheet(item: $pinSetup) { PINSetupView(model: $0) }
+    }
+
+    private func open(_ goal: PINSetupModel.Goal) {
+        pinSetup = PINSetupModel(goal: goal, lock: lock)
     }
 }
 

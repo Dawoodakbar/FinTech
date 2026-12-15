@@ -8,6 +8,8 @@ final class FakeBiometrics: BiometricService, @unchecked Sendable {
     /// Answers for the next prompts, in order. When empty, the prompt succeeds.
     var answers: [UnlockError?]
     private(set) var prompts = 0
+    /// Whether the last prompt offered the phone passcode as a fallback.
+    private(set) var offeredPasscode: Bool?
 
     init(kind: BiometryKind = .faceID, answers: [UnlockError?] = []) {
         self.kind = kind
@@ -16,8 +18,9 @@ final class FakeBiometrics: BiometricService, @unchecked Sendable {
 
     func availability() -> BiometryKind { kind }
 
-    func authenticate(reason: String) async throws {
+    func authenticate(reason: String, allowPasscode: Bool) async throws {
         prompts += 1
+        offeredPasscode = allowPasscode
         if !answers.isEmpty, let error = answers.removeFirst() { throw error }
     }
 }
@@ -36,7 +39,8 @@ struct AppLockTests {
     private let defaults = UserDefaults(suiteName: "AppLockTests-\(UUID().uuidString)")!
 
     private func makeLock(_ biometrics: FakeBiometrics = FakeBiometrics()) -> AppLock {
-        AppLock(biometrics: biometrics, defaults: defaults, timeout: 5 * 60, now: { [clock] in clock.now })
+        AppLock(biometrics: biometrics, defaults: defaults, pins: PINVault(store: InMemorySecretStore(), rounds: 10),
+                timeout: 5 * 60, now: { [clock] in clock.now })
     }
 
     /// An AppState whose mock backend already has a saved session (like reopening the app).
@@ -202,7 +206,8 @@ struct AppLockTests {
 struct AppLockManualLockTests {
     @Test func lockNowLocksStraightAway() {
         let lock = AppLock(biometrics: FakeBiometrics(),
-                           defaults: UserDefaults(suiteName: "AppLockManual-\(UUID().uuidString)")!)
+                           defaults: UserDefaults(suiteName: "AppLockManual-\(UUID().uuidString)")!,
+                           pins: PINVault(store: InMemorySecretStore(), rounds: 10))
         lock.lock()
         #expect(lock.isLocked)
         #expect(lock.timeout == 5 * 60)
