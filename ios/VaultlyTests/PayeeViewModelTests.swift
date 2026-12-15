@@ -5,6 +5,9 @@ import Testing
 /// Phase 3 screens: Payees list, Add payee, Pay payee.
 @MainActor
 struct PayeeViewModelTests {
+    /// The user passes Face ID.
+    private let yes: ConfirmAction = { _ in true }
+
     // MARK: Payees list
 
     @Test func listLoadsAndDeleteRemovesTheRow() async throws {
@@ -38,7 +41,7 @@ struct PayeeViewModelTests {
         #expect(model.verifiedName == "B**** A****")
         #expect(model.canSave)
 
-        let saved = await model.save()
+        let saved = await model.save(confirm: yes)
         #expect(saved?.accountNumber == "2003004005")
         #expect(saved?.nickname == "Bilal")
     }
@@ -54,7 +57,7 @@ struct PayeeViewModelTests {
         model.accountNumberChanged()
         #expect(model.verifiedName == nil)
         #expect(!model.canSave)
-        #expect(await model.save() == nil)
+        #expect(await model.save(confirm: yes) == nil)
     }
 
     @Test func unknownNumberShowsAFriendlyMessage() async throws {
@@ -70,7 +73,7 @@ struct PayeeViewModelTests {
         model.nickname = "Ayesha again"
         model.accountNumber = "1002003004"
         await model.verify()
-        #expect(await model.save() == nil)
+        #expect(await model.save(confirm: yes) == nil)
         #expect(model.errorMessage == BankingError.payeeAlreadyAdded.localizedDescription)
     }
 
@@ -118,7 +121,7 @@ struct PayeeViewModelTests {
         let model = try await payModel(banking)
         model.amountText = "1500.50"
         model.note = "Books"
-        await model.send()
+        await model.send(confirm: yes)
 
         let receipt = try #require(model.receipt)
         #expect(model.errorMessage == nil)
@@ -137,11 +140,11 @@ struct PayeeViewModelTests {
 
         model.amountText = "1000"
         await banking.setFailures(losePayResponseOnce: true)
-        await model.send()
+        await model.send(confirm: yes)
         #expect(model.receipt == nil)
         #expect(model.errorMessage == BankingError.network.localizedDescription)
 
-        await model.send()                       // "Try again"
+        await model.send(confirm: yes)                       // "Try again"
         #expect(model.receipt != nil)
 
         let after = try #require(try await banking.accounts().first { $0.id == model.fromID }).balance
@@ -154,10 +157,10 @@ struct PayeeViewModelTests {
         let before = try #require(model.source).balance
 
         model.amountText = "100"
-        await model.send()
+        await model.send(confirm: yes)
         let first = try #require(model.receipt)
         model.receipt = nil
-        await model.send()
+        await model.send(confirm: yes)
         let second = try #require(model.receipt)
 
         #expect(first.id != second.id)

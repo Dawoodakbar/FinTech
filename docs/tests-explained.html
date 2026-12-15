@@ -136,8 +136,8 @@ footer{color:var(--soft);font-size:14px}
   <h1>A test is a robot that uses your app and checks the answer</h1>
   <p class="lede">Every test does one small thing with Vaultly's real code, then checks the result is exactly what it should be. If someone breaks the code later, the test notices in seconds, before a customer does. Pick a test below, press <strong>Run</strong>, then <strong>plant a bug</strong> in the app and run it again.</p>
   <div class="figs">
-    <div class="fig"><b>101</b><span>iOS tests in 9 files</span></div>
-    <div class="fig"><b>138</b><span>runs, counting repeated tests</span></div>
+    <div class="fig"><b>112</b><span>iOS tests in 10 files</span></div>
+    <div class="fig"><b>149</b><span>runs, counting repeated tests</span></div>
     <div class="fig pink"><b>28</b><span>database checks in 2 files</span></div>
     <div class="fig"><b>~1 min</b><span>to run them all with ⌘U</span></div>
   </div>
@@ -200,9 +200,9 @@ footer{color:var(--soft);font-size:14px}
  <div class="wrap">
   <h2>Three kinds of checking, each catching different problems</h2>
   <div class="cols">
-    <div class="layer"><b class="n">101</b><h3>iOS unit tests</h3><p>Swift code in <code>ios/VaultlyTests/</code>, using Apple's <strong>Swift Testing</strong>. Checks the logic of the app: money maths, rules, what each screen's ViewModel does. Run with <strong>⌘U</strong> in Xcode, and by GitHub on every push.</p></div>
+    <div class="layer"><b class="n">112</b><h3>iOS unit tests</h3><p>Swift code in <code>ios/VaultlyTests/</code>, using Apple's <strong>Swift Testing</strong>. Checks the logic of the app: money maths, rules, what each screen's ViewModel does. Run with <strong>⌘U</strong> in Xcode, and by GitHub on every push.</p></div>
     <div class="layer"><b class="n" style="color:var(--pink)">28</b><h3>Database tests</h3><p>SQL in <code>supabase/tests/</code>, using <strong>pgTAP</strong>. Checks the rules inside Postgres itself: nobody sees other people's accounts, no overdraft, limits. These protect real money, even if the app is hacked. GitHub runs them in a throw-away database.</p></div>
-    <div class="layer manual"><b class="n">26</b><h3>Manual checklist sections</h3><p>You, in the Simulator, following <code>docs/TESTING.md</code>. Catches what code can't see: layout, the real Face ID prompt, how it feels. Example: the "UI activation timed out" bug in Phase 4.1 was only found this way.</p></div>
+    <div class="layer manual"><b class="n">27</b><h3>Manual checklist sections</h3><p>You, in the Simulator, following <code>docs/TESTING.md</code>. Catches what code can't see: layout, the real Face ID prompt, how it feels. Example: the "UI activation timed out" bug in Phase 4.1 was only found this way.</p></div>
   </div>
 
   <h2 id="words" style="margin-top:44px">Words you'll see in the test files</h2>
@@ -213,7 +213,7 @@ footer{color:var(--soft);font-size:14px}
 <section class="band" id="all">
  <div class="wrap">
   <h2>Every iOS test, in plain English</h2>
-  <p>101 tests in 9 files. A pink edge marks the ones that guard money or security most directly. "Runs ×5" means the same test repeats with 5 different inputs.</p>
+  <p>112 tests in 10 files. A pink edge marks the ones that guard money or security most directly. "Runs ×5" means the same test repeats with 5 different inputs.</p>
   <div class="bars" id="bars"></div>
   <div class="filters">
     <input type="search" id="q" placeholder="Search tests, e.g. limit, Face ID, salary" aria-label="Search tests">
@@ -274,8 +274,8 @@ footer{color:var(--soft);font-size:14px}
     <li>Put it back to green. You've just done what every test in Vaultly does: arrange, act, assert, and read a failure.</li>
   </ol>
   <h3 style="margin-top:26px">What comes next</h3>
-  <p>Phase 4.3, confirming payments with Face ID or your PIN, will bring tests that say: no unlock, no payment.</p>
-  <footer><p>Counts as of 14 Dec 2026, branch <code>feature/phase-4-pin</code>. Source: <code>ios/VaultlyTests/</code> and <code>supabase/tests/</code>.</p></footer>
+  <p>The next step is the tab bar and Profile screen. New screens bring their own tests, written the same three-step way.</p>
+  <footer><p>Counts as of 15 Dec 2026, branch <code>feature/phase-4-confirm</code>. Source: <code>ios/VaultlyTests/</code> and <code>supabase/tests/</code>.</p></footer>
  </div>
 </section>
 
@@ -433,7 +433,7 @@ const terms = [
  ['#expect(…)', 'Something that must be true. If not, the test is marked ❌ but keeps going, so you see every problem at once.'],
  ['#require(…)', 'Like #expect, but stops the test straight away if it fails, because the next lines would make no sense (e.g. "there must be a checking account").'],
  ['#expect(throws: …)', 'Says the code must refuse, with this exact error. Used for "can\'t overdraw", "over the limit"…'],
- ['arguments: [ … ]', 'Runs the same test once per input. One function, many checks: that\'s why 101 tests make 138 runs.'],
+ ['arguments: [ … ]', 'Runs the same test once per input. One function, many checks: that\'s why 112 tests make 149 runs.'],
  ['async / await', 'The code waits for something (a fake server reply). Tests wait for it too before checking.'],
  ['@MainActor', 'Runs the test on the main thread, where screen logic (ViewModels) lives.'],
  ['@testable import Vaultly', 'Lets the test file use the app\'s code, including parts normally hidden from other modules.'],
@@ -553,7 +553,19 @@ const files = [
   ['changingNeedsTheCurrentPIN','You can\'t change the PIN without knowing it.',0,1],
   ['removingNeedsTheCurrentPIN','You can\'t remove it without knowing it.',0,1],
   ['closingOrInterruptingThePromptIsNotAFailure','Cancel, system interruptions and the "UI timed out" error don\'t count.',5],
-  ['onlyAMismatchIsAFailure','Only a wrong face or passcode counts as a failed try.',0,1]]}
+  ['onlyAMismatchIsAFailure','Only a wrong face or passcode counts as a failed try.',0,1]]},
+ {f:'ConfirmTests', ph:'4.3', about:'Asking "is it really you?" again before money leaves or a payee is added.', tests:[
+  ['withoutConfirmationNothingIsPaid','Say no to Face ID and the balance doesn\'t change.',0,1],
+  ['withoutConfirmationNoPayeeIsAdded','Say no and the payee isn\'t saved.',0,1],
+  ['faceIDConfirms','A matching face is a yes.'],
+  ['turningTheAppLockOffDoesNotSkipConfirmation','Paying still asks, even with the app lock off.',0,1],
+  ['closingTheFaceIDPromptWithoutAPINMeansNo','Closing the prompt cancels, without counting a failed try.'],
+  ['closingTheFaceIDPromptWithAPINAsksForThePIN','With a PIN set, the number pad appears instead.'],
+  ['aWrongPINKeepsThePadOpen','A wrong PIN is counted and you can try again.'],
+  ['aPhoneWithNothingToCheckCannotPay','No Face ID, passcode or PIN: you\'re told to set a PIN.',0,1],
+  ['lockingTheAppDropsAWaitingConfirmation','If the app locks mid-question, the answer is no.',0,1],
+  ['aLockedAppConfirmsNothing','Nothing can be confirmed behind the lock screen.',0,1],
+  ['fiveWrongPINsWhileConfirmingSignOut','Five wrong PINs sign you out.',0,1]]}
 ];
 
 const total = files.reduce((n, g) => n + g.tests.length, 0);
@@ -562,7 +574,7 @@ document.getElementById('bars').innerHTML = files.map(g =>
   `<div class="bar"><span>${esc(g.f)}</span><span class="t" style="width:${g.tests.length / max * 100}%"></span><b>${g.tests.length}</b></div>`).join('')
   + `<div class="bar"><span>Database (pgTAP)</span><span class="t db" style="width:${28 / max * 100}%"></span><b>28</b></div>`;
 
-const phases = ['All', '0', '0–1', '2', '3', '4.1', '4.2'];
+const phases = ['All', '0', '0–1', '2', '3', '4.1', '4.2', '4.3'];
 let phase = 'All', q = '';
 const phaseBox = document.getElementById('phases');
 function drawPhases() {
@@ -626,7 +638,7 @@ document.addEventListener('click', e => {
   navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); }, () => { b.textContent = 'Select and copy'; });
 });
 
-if (total !== 101) console.warn('test count is', total);
+if (total !== 112) console.warn('test count is', total);
 }
 </script>
 </body>

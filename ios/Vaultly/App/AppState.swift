@@ -63,6 +63,13 @@ final class AppState {
         await signOutIfTooManyFailures()
     }
 
+    /// Face ID / PIN again before money leaves or a payee is added. Too many failures → signed out.
+    func confirm(_ reason: String) async -> Bool {
+        let confirmed = await lock.confirm(reason: reason)
+        await signOutIfTooManyFailures()
+        return confirmed
+    }
+
     func signOutIfTooManyFailures() async {
         if lock.mustSignOut { await signOut() }
     }

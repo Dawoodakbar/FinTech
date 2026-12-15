@@ -10,7 +10,7 @@
 > **Your next steps** (full list: [User flow and build order](#user-flow-and-build-order)):
 > 1. [Create the Supabase project](#setting-up-the-hosted-project-phase-1-10-minutes) and run the real-backend checklist in TESTING.md.
 > 2. Test the lock with TESTING.md sections 25 and 26.
-> 3. [Phase 4.3](#phase-4--security-hardening): confirm payments with Face ID or PIN.
+> 3. Test payment confirmation with TESTING.md section 27, then **F1** (tab bar and Profile).
 
 ---
 
@@ -206,7 +206,7 @@ To switch back to the mock at any time, add the launch argument `-useMockBackend
 - ✅ Transfer needs a confirmation step
 - ✅ Face ID / Touch ID to unlock the app (Vaultly PIN as fallback, or the phone passcode if no PIN is set; 5 failed tries → signed out)
 - ✅ PIN stored only as a salted PBKDF2 hash in the Keychain (this device only)
-- ⬜ Face ID / Touch ID to confirm transfers [P4.3]
+- ✅ Face ID / Touch ID / PIN to confirm payments to others and new payees
 - ✅ Auto-lock after 5 minutes in the background
 - ⬜ Certificate pinning for Supabase [P4]
 - ⬜ Jailbreak detection (basic), no sensitive data in logs [P4]
@@ -289,7 +289,7 @@ Done in small steps, each on its own branch and pull request. The first three ne
 
 - [x] 4.1 Face ID / Touch ID app lock + auto-lock after 5 minutes (`AppLock`, `BiometricService`, `LockView`; 17 tests)
 - [x] 4.2 App PIN, replacing the phone passcode as fallback (`PINVault`, `PINPad`, `PINSetupView`; 25 tests). Signing out removes the PIN
-- [ ] 4.3 Face ID / PIN to confirm payments and new payees
+- [x] 4.3 Face ID / PIN to confirm payments and new payees, even with the app lock off (`AppLock.confirm`, `ConfirmPINSheet`; 11 tests)
 - [ ] 4.4 Two-factor authentication (TOTP) via Supabase MFA
 - [ ] 4.5 Audit log; device/session list with "sign out everywhere"
 - [ ] 4.6 Rate-limit `lookup_account`, certificate pinning, jailbreak checks
@@ -335,7 +335,7 @@ flowchart TD
 |---|---|
 | Register, log in, log out | ✅ built (mock; real Supabase not connected yet) |
 | Home: balances and accounts | ✅ built |
-| Send money: recipient, amount, confirm, receipt | ✅ built; Face ID / PIN at confirm is 4.3 |
+| Send money: recipient, amount, confirm, receipt | ✅ built, with Face ID / PIN at confirm |
 | Activity | 🟡 history, search and receipts; statements are Phase 5 |
 | Security and PIN | 🟡 on the dashboard; moves to Profile in F1 |
 | Cards, notifications, spending insights | ⬜ Phase 5 |

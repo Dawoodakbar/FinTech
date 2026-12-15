@@ -82,7 +82,13 @@ struct PayeesView: View {
                 }
                 Section {
                     ForEach(model.payees) { payee in
-                        NavigationLink(value: payee) { PayeeRow(payee: payee) }
+                        // A direct link: a `navigationDestination(for:)` declared on this pushed screen
+                        // was ignored on iOS 27, so tapping a payee did nothing.
+                        NavigationLink {
+                            PayPayeeView(payee: payee, banking: model.banking, onSent: onMoneySent)
+                        } label: {
+                            PayeeRow(payee: payee)
+                        }
                             .swipeActions {
                                 Button("Delete", role: .destructive) { payeeToDelete = payee }
                             }
@@ -100,9 +106,6 @@ struct PayeesView: View {
         }
         .task { if !model.hasLoaded { await model.load() } }
         .refreshable { await model.load() }
-        .navigationDestination(for: Payee.self) { payee in
-            PayPayeeView(payee: payee, banking: model.banking, onSent: onMoneySent)
-        }
         .sheet(isPresented: $showAdd) {
             AddPayeeView(banking: model.banking) { model.added($0) }
         }
@@ -143,18 +146,21 @@ struct PayeeRow: View {
     NavigationStack {
         PayeesView(banking: PreviewData.banking) {}
     }
+    .environment(AppState.preview())
 }
 
 #Preview("Payees – none yet") {
     NavigationStack {
         PayeesView(banking: PreviewBankingStub(.empty)) {}
     }
+    .environment(AppState.preview())
 }
 
 #Preview("Payees – offline") {
     NavigationStack {
         PayeesView(banking: PreviewBankingStub(.offline)) {}
     }
+    .environment(AppState.preview())
 }
 
 #Preview("Payee rows", traits: .sizeThatFitsLayout) {

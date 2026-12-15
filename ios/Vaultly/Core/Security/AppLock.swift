@@ -13,6 +13,7 @@ import Observation
 /// - 5 failed unlocks in a row (face, passcode or PIN) → AppState signs the user out.
 ///   The count survives restarting the app.
 /// - Signing out removes the PIN.
+/// - Paying someone or adding a payee asks again (`confirm`), even when the app lock is switched off.
 @MainActor
 @Observable
 final class AppLock {
@@ -45,6 +46,10 @@ final class AppLock {
             if !isEnabled { isLocked = false }
         }
     }
+
+    /// True while a payment or new payee is waiting for the PIN (the screen shows the PIN pad).
+    private(set) var isAskingForPIN = false
+    private var pinContinuation: CheckedContinuation<Bool, Never>?
 
     private var backgroundedAt: Date?
     private let biometrics: any BiometricService
@@ -93,6 +98,7 @@ final class AppLock {
 
     /// Signing out: forget the lock state and remove the PIN.
     func reset() {
+        finishConfirm(false)
         didSignInWithPassword()
         pins.delete()
         hasPIN = false
@@ -113,6 +119,7 @@ final class AppLock {
         guard canLock else { return }
         isLocked = true
         errorMessage = nil
+        finishConfirm(false)                        // a half-confirmed payment is dropped
     }
 
     // MARK: Unlocking
@@ -143,6 +150,60 @@ final class AppLock {
     func unlock(pin: String) {
         guard isLocked, verify(pin: pin) else { return }
         isLocked = false
+    }
+
+    // MARK: Confirming a payment or a new payee
+
+    /// Asks "is it really you?" again. Face ID / Touch ID first; the Vaultly PIN if there is one,
+    /// otherwise the phone passcode. Returns false when the user cancels or can't prove it.
+    func confirm(reason: String) async -> Bool {
+        guard !isLocked, !isUnlocking, pinContinuation == nil, !mustSignOut else { return false }
+        errorMessage = nil
+        if kind.isBiometric || (!hasPIN && kind == .passcode) {
+            isUnlocking = true
+            defer { isUnlocking = false }
+            do {
+                try await biometrics.authenticate(reason: reason, allowPasscode: !hasPIN)
+                succeed()
+                return true
+            } catch UnlockError.cancelled {
+                if !hasPIN { return false }         // with a PIN, "Use Vaultly PIN" shows the pad
+            } catch UnlockError.notAvailable {
+                if !hasPIN {
+                    errorMessage = "Face ID and passcode aren't available. Set up a Vaultly PIN under Security."
+                    return false
+                }
+            } catch {
+                fail("Couldn't confirm it's you.")
+                if !hasPIN || mustSignOut { return false }
+            }
+        }
+        guard hasPIN else {
+            errorMessage = "Set up a Vaultly PIN under Security to send money."
+            return false
+        }
+        return await withCheckedContinuation { continuation in
+            pinContinuation = continuation
+            isAskingForPIN = true
+        }
+    }
+
+    /// The PIN pad shown by `confirm`. A wrong PIN keeps the pad open until the 5th try.
+    func confirm(pin: String) {
+        guard isAskingForPIN else { return }
+        if verify(pin: pin) {
+            finishConfirm(true)
+        } else if mustSignOut {
+            finishConfirm(false)
+        }
+    }
+
+    func cancelConfirm() { finishConfirm(false) }
+
+    private func finishConfirm(_ confirmed: Bool) {
+        isAskingForPIN = false
+        pinContinuation?.resume(returning: confirmed)
+        pinContinuation = nil
     }
 
     // MARK: PIN

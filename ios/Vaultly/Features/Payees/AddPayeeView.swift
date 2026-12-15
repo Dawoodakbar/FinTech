@@ -52,10 +52,12 @@ final class AddPayeeViewModel {
         }
     }
 
-    func save() async -> Payee? {
+    /// `confirm` asks for Face ID / PIN. Without a yes, the payee isn't saved.
+    func save(confirm: ConfirmAction) async -> Payee? {
         guard canSave, let number = verifiedNumber else { return nil }
         isWorking = true
         defer { isWorking = false }
+        guard await confirm("Confirm adding a new payee.") else { return nil }
         do {
             return try await banking.addPayee(nickname: nickname.trimmingCharacters(in: .whitespaces),
                                               accountNumber: number)
@@ -69,6 +71,7 @@ final class AddPayeeViewModel {
 /// Two steps: enter + verify the account number (shows the holder's masked name), then name and save.
 struct AddPayeeView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
     @State private var model: AddPayeeViewModel
     @FocusState private var focused: Field?
     private let onAdded: (Payee) -> Void
@@ -122,7 +125,7 @@ struct AddPayeeView: View {
                     }
                 }
 
-                if let error = model.errorMessage {
+                if let error = model.errorMessage ?? appState.lock.errorMessage {
                     Section { Text(error).foregroundStyle(.red) }
                 }
             }
@@ -133,7 +136,7 @@ struct AddPayeeView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         Task {
-                            if let payee = await model.save() {
+                            if let payee = await model.save(confirm: appState.confirm) {
                                 onAdded(payee)
                                 dismiss()
                             }
@@ -145,6 +148,7 @@ struct AddPayeeView: View {
             .onChange(of: model.accountNumber) { model.accountNumberChanged() }
             .onChange(of: model.verifiedName) { _, name in if name != nil { focused = .nickname } }
             .onAppear { focused = .number }
+            .confirmPINSheet()
         }
     }
 }
@@ -152,8 +156,10 @@ struct AddPayeeView: View {
 #Preview("Add payee") {
     // Try 2003004005 (Bilal) → Verify → nickname → Save.
     AddPayeeView(banking: PreviewData.banking) { _ in }
+        .environment(AppState.preview())
 }
 
 #Preview("Add payee – offline") {
     AddPayeeView(banking: PreviewBankingStub(.offline)) { _ in }
+        .environment(AppState.preview())
 }

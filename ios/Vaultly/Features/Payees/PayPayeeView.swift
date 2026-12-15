@@ -73,11 +73,13 @@ final class PayPayeeViewModel {
         }
     }
 
-    func send() async {
+    /// `confirm` asks for Face ID / PIN. Without a yes, nothing is sent.
+    func send(confirm: ConfirmAction) async {
         guard let source, let amount = parsedAmount, canSend else { return }
         isSending = true
         errorMessage = nil
         defer { isSending = false }
+        guard await confirm("Confirm sending \(amount.formatted()) to \(payee.nickname).") else { return }
         do {
             let reference = try await banking.pay(payeeID: payee.id, from: source.id, amount: amount,
                                                   description: note, idempotencyKey: idempotencyKey)
@@ -95,6 +97,7 @@ final class PayPayeeViewModel {
 
 struct PayPayeeView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
     @State private var model: PayPayeeViewModel
     @State private var confirming = false
     private let onSent: () -> Void
@@ -147,7 +150,7 @@ struct PayPayeeView: View {
                     }
                 }
 
-                if let error = model.errorMessage {
+                if let error = model.errorMessage ?? appState.lock.errorMessage {
                     Section { Text(error).foregroundStyle(.red) }
                 }
 
@@ -168,9 +171,10 @@ struct PayPayeeView: View {
         .navigationTitle("Send money")
         .navigationBarTitleDisplayMode(.inline)
         .task { if model.accounts.isEmpty { await model.load() } }
+        .confirmPINSheet()
         .confirmationDialog("Send \(model.parsedAmount?.formatted() ?? "") to \(model.payee.nickname)?",
                             isPresented: $confirming, titleVisibility: .visible) {
-            Button("Send now") { Task { await model.send() } }
+            Button("Send now") { Task { await model.send(confirm: appState.confirm) } }
         } message: {
             Text("From \(model.source?.name ?? ""). Money sent to another person can't be cancelled.")
         }
@@ -189,16 +193,19 @@ struct PayPayeeView: View {
     NavigationStack {
         PayPayeeView(payee: PreviewData.payee, banking: PreviewData.banking) {}
     }
+    .environment(AppState.preview())
 }
 
 #Preview("Send to payee – offline") {
     NavigationStack {
         PayPayeeView(payee: PreviewData.payee, banking: PreviewBankingStub(.offline)) {}
     }
+    .environment(AppState.preview())
 }
 
 #Preview("Send to payee – loading") {
     NavigationStack {
         PayPayeeView(payee: PreviewData.payee, banking: PreviewBankingStub(.loading)) {}
     }
+    .environment(AppState.preview())
 }
