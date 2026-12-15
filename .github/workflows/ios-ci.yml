@@ -41,12 +41,13 @@ jobs:
           echo "Using simulator $UDID"
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
 
+      # Leave code signing on: simulator builds are signed locally (no certificate needed),
+      # and an unsigned app isn't allowed to use the Keychain, which the PIN tests check.
       - name: Build and run unit tests
         run: |
           xcodebuild test -project Vaultly.xcodeproj -scheme Vaultly \
             -destination "platform=iOS Simulator,id=$SIM_UDID" \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO
+            -resultBundlePath TestResults.xcresult
 
       - name: Upload test results
         if: failure()
